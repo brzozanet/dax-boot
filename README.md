@@ -1,55 +1,45 @@
-# DAX Boot
+# 🚀 DAX Boot
 
-`DAX Boot` jest Expert Advisor dla MetaTrader 5. Na zadany sygnal startu
-automatycznie wyznacza strefe z pieciu ostatnich zamknietych swiec M1,
-czeka na wybicie tickowe i uruchamia jedna pozycje BUY albo SELL.
+`DAX Boot` to automat dla MetaTrader 5 wspierający scapling podczas otwarć indeksów (domyślnie DAX), dzięki opcjom konfiguracji mozliwy do wykorzyatania także na innych indeksach (godzinach). Na zadany sygnał startu automatycznie wyznacza strefę z pięciu ostatnich zamkniętych swiec M1, czeka na wybicie tickowe i uruchamia jedną pozycje BUY albo SELL.
 
-## Glowna logika
+## 🧭 Główna logika
 
-1. Godzina sesji jest interpretowana w czasie Warszawy z automatyczna zmiana
-   CET/CEST.
-2. Dla startu `09:00` strefa obejmuje swiece od `08:55` do `08:59`.
-3. BUY wymaga wybicia gore przez `ASK`, a SELL wybicia dolu przez `BID`.
-4. SL znajduje sie po przeciwnej stronie strefy.
-5. TP znajduje sie o jedna pelna wysokosc strefy od wybitej krawedzi.
-6. Automat uruchamia najwyzej jedna transakcje dziennie dla symbolu i Magic
-   Number.
-7. Jeżeli automat zostanie uruchomiony po godzinie sesji, nie odtwarza
-   opoznionego sygnalu dla biezacego dnia.
+1. Godzina sesji jest interpretowana w czasie Warszawy z automatyczną zmianą CET/CEST.
+2. Dla startu `09:00` strefa obejmuje świece od `08:55` do `08:59`.
+3. BUY wymaga wybicia w górę przez `ASK`, a SELL wybicia w dół przez `BID`.
+4. SL znajduje się po przeciwnej stronie strefy.
+5. TP znajduje się o jedną pełną wysokość strefy od wybitej krawędzi.
+6. Automat uruchamia najwyżej jedną transakcję dziennie dla symbolu i Magic Number.
+7. Jeżeli automat zostanie uruchomiony po godzinie sesji, nie odtwarza opóźnionego sygnału dla bieżącego dnia.
 
-## Ryzyko i wolumen
+## 📊 Ryzyko i wolumen
 
-Uzytkownik wybiera jedno z dwoch:
+Uzytkownik wybiera jedno z dwóch:
 
 - procent salda aktywnego konta,
 - kwota w walucie rachunku.
 
-Wolumen jest liczony na podstawie rzeczywistej odleglosci ceny wejscia od
-przeciwnej granicy strefy z uzyciem wartosci ticka i kroku wolumenu symbolu.
-Zlecenie nie jest wysylane, jesli obliczony wolumen jest mniejszy od minimum
-brokera.
+Wolumen jest liczony na podstawie rzeczywistej odległości ceny wejścia od przeciwnej granicy strefy z użyciem wartości ticka i kroku wolumenu symbolu. Zlecenie nie jest wysyłane, jeśli obliczony wolumen jest mniejszy od minimum brokera.
 
-## Brokerowe SL i TP
+## 🛡️ Brokerowe SL i TP
 
-Opcja `Ustaw brokerowe SL i TP` pozwala wybrac przed uruchomieniem:
+Opcja `Ustaw brokerowe SL i TP` pozwala wybrać przed uruchomieniem:
 
-- wlaczone: zlecenie otrzymuje SL i TP na wyliczonych poziomach,
-- wylaczone: pozycja nie otrzymuje brokerowego SL ani TP i musi byc zamknieta
-  recznie; to ustawienie jest calkowicie na ryzyko uzytkownika.
+- włączone: zlecenie otrzymuje SL i TP na wyliczonych poziomach,
+- wyłączone: pozycja nie otrzymuje brokerowego SL ani TP i musi być zamknięta ręcznie, to ustawienie jest całkowicie na ryzyko użytkownika.
 
-Wolumen jest nadal liczony wzgledem technicznego poziomu SL strefy.
+Wolumen jest nadal liczony względem technicznego poziomu SL strefy.
 
-## Spread
+## 📈 Spread
 
 Wbudowane profile:
 
 - `RAW`: limit `1.0` punktu,
 - `STANDARD`: limit `1.4` punktu.
 
-Kontrola spreadu moze byc wylaczona w parametrach. Limit jest mierzony
-na podstawie roznicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
+Kontrola spreadu może być wyłączona w parametrach. Limit jest mierzony na podstawie roznicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
 
-## Parametry glowne
+## ⚙️ Parametry główne
 
 - `Godzina startu sesji w czasie Warszawy`
 - `Minuta startu sesji w czasie Warszawy`
@@ -62,17 +52,14 @@ na podstawie roznicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
 - `Profil spreadu`
 - `Magic Number`
 
-Mozna wybrac BUY, SELL, oba kierunki albo zadnego. Stan bez kierunkow
-utrzymuje automata bezczynnym bez wysylania zlecen.
+Można wybrać BUY, SELL, oba kierunki albo żadnego. Stan bez kierunków utrzymuje automat bezczynnym bez wysyłania zleceń.
 
-## Instalacja
+## 🚀 Instalacja
 
-1. Umiesc plik `DAX Boot.mq5` w katalogu `MQL5\Experts`.
+1. Umieść plik `DAX Boot.mq5` w katalogu `MQL5\Experts`.
 2. Otworz go w MetaEditor i skompiluj.
 3. Uruchom na wykresie wybranego symbolu, np. DAX/DE40 lub NASDAQ/US100.
-4. Wlacz Algo Trading.
-5. Uruchom Expert Advisor przed skonfigurowana godzina sesji.
+4. Włącz Algo Trading.
+5. Uruchom DAX Boot przed skonfigurowaną godziną sesji.
 
-Przed uzyciem na rachunku rzeczywistym sprawdz na testerze lub koncie demo:
-nazwe symbolu, minimalny wolumen, krok ticka, wartosc ticka, spread oraz
-ograniczenia Stops/Freeze Level konkretnego brokera.
+Przed użyciem na rachunku rzeczywistym sprawdź na testerze lub koncie demo: nazwę symbolu, minimalny wolumen, krok ticka, wartość ticka, spread oraz ograniczenia Stops/Freeze Level konkretnego brokera.
