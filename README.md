@@ -20,7 +20,7 @@
 
 ## ↕️ Aktywne BUY / SELL
 
-Domyślnie automat uruchomi pozycję BUY lub SELL, zależnie od tego, w która stronę wyjdzie cena ze strefy na otwarciu sesji ⟶ przyciski `BUY: WLACZONY`, `SELL: WLACZONY`. Jeżeli z analizy technicznej przeprowadzonej samodzielnie przez użytkownika przed otwarciem sesji, wynika że powyżej lub poniżej strefy znajdują się blokady (np. strefy wybicia korekt lub strefy wolumenowe), użytkownik może wymusić brak uruchomienia pozycji w danym kierunku, nawet jeśli cena podąży w tym kierunku. Przykładowo: z analizy technicznej przeprowadzonej przez użytkownika wynika, że pod strefą znajdują się blokady które mogą zablokować ruch ceny - w tej sytuacji klikamy `SELL: WLACZONY` który zamieni się wtedy na `SELL: WYLACZONY` i pozycja nie uruchomi się, nawet gdy cena pójdzie w tym kierunku.
+Domyślnie automat uruchomi pozycję BUY lub SELL, zależnie od tego, w która stronę wyjdzie cena ze strefy na otwarciu sesji ⟶ przyciski `BUY: WLACZONY`, `SELL: WLACZONY`. Jeżeli z analizy technicznej przeprowadzonej samodzielnie przez użytkownika przed otwarciem sesji, wynika że powyżej lub poniżej strefy znajdują się blokady (np. strefy wybicia korekt lub strefy wolumenowe), użytkownik może wymusić brak uruchomienia pozycji w danym kierunku, nawet jeśli cena podąży w tym kierunku. Przykładowo: z analizy technicznej przeprowadzonej przez użytkownika wynika, że pod strefą znajdują się blokady które mogą zablokować ruch ceny - w tej sytuacji klikamy `SELL: WLACZONY` który zamieni się wtedy na `SELL: WYLACZONY` i pozycja w dół nie uruchomi się, nawet gdy cena pójdzie w tym kierunku.
 
 ## 📊 Ryzyko i wolumen
 
