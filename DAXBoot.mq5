@@ -50,9 +50,21 @@ string   g_globalStateKey = "";
 string   g_objectPrefix = "";
 double   g_zoneHigh = 0.0;
 double   g_zoneLow = 0.0;
+int      g_sessionHour = 9;
+int      g_sessionMinute = 0;
+double   g_riskPercent = 1.0;
+double   g_riskAmount = 100.0;
 bool     g_dayEligible = false;
 bool     g_zoneReady = false;
 bool     g_sessionTraded = false;
+bool     g_automationEnabled = true;
+bool     g_allowBuy = true;
+bool     g_allowSell = true;
+bool     g_showZone = true;
+bool     g_useBrokerSlTp = true;
+bool     g_checkSpread = true;
+ERiskMode      g_riskMode = RISK_BALANCE_PERCENT;
+ESpreadProfile g_spreadProfile = SPREAD_PROFILE_RAW;
 
 bool IsWarsawDaylightSaving(datetime utcTime)
 {
@@ -94,8 +106,8 @@ datetime BuildSessionWarsawTime(datetime warsawNow)
 {
    MqlDateTime date;
    TimeToStruct(warsawNow, date);
-   date.hour = inpSessionHour;
-   date.min = inpSessionMinute;
+   date.hour = g_sessionHour;
+   date.min = g_sessionMinute;
    date.sec = 0;
    return StructToTime(date);
 }
@@ -171,23 +183,26 @@ void InitializeTradingDay()
    g_zoneLow = 0.0;
    g_zoneReady = false;
    g_sessionTraded = HasOwnPosition() || GlobalVariableCheck(g_globalStateKey);
-   g_dayEligible = (inpAllowBuy || inpAllowSell) &&
+   g_dayEligible = g_automationEnabled &&
+                  (g_allowBuy || g_allowSell) &&
                   IsTradingDay(warsawNow) &&
                   !g_sessionTraded &&
                   warsawNow < g_sessionWarsawTime;
 
-   if(!IsTradingDay(warsawNow) || (!inpAllowBuy && !inpAllowSell))
+   if(!g_automationEnabled ||
+      !IsTradingDay(warsawNow) ||
+      (!g_allowBuy && !g_allowSell))
       return;
 
    if(warsawNow >= g_sessionWarsawTime)
    {
       PrintFormat("DAX Boot: sesja %s zostala pomieta, bo automat nie byl aktywny przed godzina %02d:%02d czasu Warszawy.",
-                  dateKey, inpSessionHour, inpSessionMinute);
+                  dateKey, g_sessionHour, g_sessionMinute);
       return;
    }
 
    PrintFormat("DAX Boot: aktywna sesja %s, start %02d:%02d czasu Warszawy.",
-               dateKey, inpSessionHour, inpSessionMinute);
+               dateKey, g_sessionHour, g_sessionMinute);
 }
 
 bool BuildZone()
@@ -237,7 +252,7 @@ bool BuildZone()
 
 void DrawZone(datetime zoneStart, datetime zoneEnd)
 {
-   if(!inpShowZone)
+   if(!g_showZone)
       return;
 
    string rectangleName = g_objectPrefix + "ZONE";
@@ -254,6 +269,270 @@ void DrawZone(datetime zoneStart, datetime zoneEnd)
    ObjectSetInteger(0, rectangleName, OBJPROP_BACK, true);
    ObjectSetInteger(0, rectangleName, OBJPROP_SELECTABLE, false);
    ChartRedraw(0);
+}
+
+string GetPanelObjectName(const string suffix)
+{
+   return g_objectPrefix + "PANEL_" + suffix;
+}
+
+bool SetPanelObjectProperties(const string name)
+{
+   ObjectSetInteger(0, name, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+   ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+   ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
+   ObjectSetInteger(0, name, OBJPROP_ZORDER, 20);
+   return true;
+}
+
+bool CreatePanelRectangle(const string suffix, int x, int y, int width, int height)
+{
+   string name = GetPanelObjectName(suffix);
+   ObjectDelete(0, name);
+   ResetLastError();
+   if(!ObjectCreate(0, name, OBJ_RECTANGLE_LABEL, 0, 0, 0))
+   {
+      PrintFormat("DAX Boot: nie mozna utworzyc elementu panelu %s, kod=%d.",
+                  suffix, GetLastError());
+      return false;
+   }
+
+   SetPanelObjectProperties(name);
+   ObjectSetInteger(0, name, OBJPROP_XDISTANCE, x);
+   ObjectSetInteger(0, name, OBJPROP_YDISTANCE, y);
+   ObjectSetInteger(0, name, OBJPROP_XSIZE, width);
+   ObjectSetInteger(0, name, OBJPROP_YSIZE, height);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clrDimGray);
+   ObjectSetInteger(0, name, OBJPROP_BGCOLOR, C'25,25,25');
+   ObjectSetInteger(0, name, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+   ObjectSetInteger(0, name, OBJPROP_WIDTH, 1);
+   return true;
+}
+
+bool CreatePanelLabel(const string suffix, const string text, int x, int y,
+                      color textColor = clrSilver, int fontSize = 9)
+{
+   string name = GetPanelObjectName(suffix);
+   ObjectDelete(0, name);
+   ResetLastError();
+   if(!ObjectCreate(0, name, OBJ_LABEL, 0, 0, 0))
+   {
+      PrintFormat("DAX Boot: nie mozna utworzyc etykiety panelu %s, kod=%d.",
+                  suffix, GetLastError());
+      return false;
+   }
+
+   SetPanelObjectProperties(name);
+   ObjectSetInteger(0, name, OBJPROP_XDISTANCE, x);
+   ObjectSetInteger(0, name, OBJPROP_YDISTANCE, y);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, textColor);
+   ObjectSetInteger(0, name, OBJPROP_FONTSIZE, fontSize);
+   ObjectSetString(0, name, OBJPROP_FONT, "Segoe UI");
+   ObjectSetString(0, name, OBJPROP_TEXT, text);
+   return true;
+}
+
+bool CreatePanelButton(const string suffix, const string text, int x, int y,
+                       int width, int height)
+{
+   string name = GetPanelObjectName(suffix);
+   ObjectDelete(0, name);
+   ResetLastError();
+   if(!ObjectCreate(0, name, OBJ_BUTTON, 0, 0, 0))
+   {
+      PrintFormat("DAX Boot: nie mozna utworzyc przycisku panelu %s, kod=%d.",
+                  suffix, GetLastError());
+      return false;
+   }
+
+   SetPanelObjectProperties(name);
+   ObjectSetInteger(0, name, OBJPROP_XDISTANCE, x);
+   ObjectSetInteger(0, name, OBJPROP_YDISTANCE, y);
+   ObjectSetInteger(0, name, OBJPROP_XSIZE, width);
+   ObjectSetInteger(0, name, OBJPROP_YSIZE, height);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clrWhite);
+   ObjectSetInteger(0, name, OBJPROP_BGCOLOR, clrDimGray);
+   ObjectSetInteger(0, name, OBJPROP_BORDER_COLOR, clrGray);
+   ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 9);
+   ObjectSetString(0, name, OBJPROP_FONT, "Segoe UI Semibold");
+   ObjectSetString(0, name, OBJPROP_TEXT, text);
+   ObjectSetInteger(0, name, OBJPROP_STATE, false);
+   return true;
+}
+
+bool CreatePanelEdit(const string suffix, const string text, int x, int y,
+                     int width, int height)
+{
+   string name = GetPanelObjectName(suffix);
+   ObjectDelete(0, name);
+   ResetLastError();
+   if(!ObjectCreate(0, name, OBJ_EDIT, 0, 0, 0))
+   {
+      PrintFormat("DAX Boot: nie mozna utworzyc pola panelu %s, kod=%d.",
+                  suffix, GetLastError());
+      return false;
+   }
+
+   SetPanelObjectProperties(name);
+   ObjectSetInteger(0, name, OBJPROP_XDISTANCE, x);
+   ObjectSetInteger(0, name, OBJPROP_YDISTANCE, y);
+   ObjectSetInteger(0, name, OBJPROP_XSIZE, width);
+   ObjectSetInteger(0, name, OBJPROP_YSIZE, height);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clrBlack);
+   ObjectSetInteger(0, name, OBJPROP_BGCOLOR, clrWhite);
+   ObjectSetInteger(0, name, OBJPROP_BORDER_COLOR, clrGray);
+   ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 9);
+   ObjectSetInteger(0, name, OBJPROP_READONLY, false);
+   ObjectSetString(0, name, OBJPROP_FONT, "Segoe UI");
+   ObjectSetString(0, name, OBJPROP_TEXT, text);
+   return true;
+}
+
+void SetPanelButtonState(const string suffix, const string text, bool enabled)
+{
+   string name = GetPanelObjectName(suffix);
+   ObjectSetString(0, name, OBJPROP_TEXT, text);
+   ObjectSetInteger(0, name, OBJPROP_BGCOLOR, enabled ? C'34,139,34' : C'70,70,70');
+   ObjectSetInteger(0, name, OBJPROP_COLOR, enabled ? clrWhite : clrSilver);
+   ObjectSetInteger(0, name, OBJPROP_STATE, false);
+}
+
+void UpdateControlPanel()
+{
+   SetPanelButtonState("BTN_ACTIVE",
+                       g_automationEnabled ? "AUTOMAT AKTYWNY" : "AUTOMAT WYLACZONY",
+                       g_automationEnabled);
+   SetPanelButtonState("BTN_BUY",
+                       g_allowBuy ? "BUY: WLACZONY" : "BUY: WYLACZONY",
+                       g_allowBuy);
+   SetPanelButtonState("BTN_SELL",
+                       g_allowSell ? "SELL: WLACZONY" : "SELL: WYLACZONY",
+                       g_allowSell);
+   SetPanelButtonState("BTN_SLTP",
+                       g_useBrokerSlTp ? "SL / TP: WLACZONE" : "SL / TP: RECZNIE",
+                       g_useBrokerSlTp);
+   SetPanelButtonState("BTN_ZONE",
+                       g_showZone ? "STREFA: WIDOCZNA" : "STREFA: UKRYTA",
+                       g_showZone);
+   SetPanelButtonState("BTN_SPREAD",
+                       g_checkSpread ? "SPREAD: KONTROLA ON" : "SPREAD: KONTROLA OFF",
+                       g_checkSpread);
+   SetPanelButtonState("BTN_PROFILE",
+                       g_spreadProfile == SPREAD_PROFILE_RAW
+                          ? "PROFIL: RAW 1.0"
+                          : "PROFIL: STANDARD 1.4",
+                       true);
+   SetPanelButtonState("BTN_RISK_MODE",
+                       g_riskMode == RISK_BALANCE_PERCENT
+                          ? "RYZYKO: % SALDA"
+                          : "RYZYKO: KWOTA",
+                       true);
+
+   ObjectSetString(0, GetPanelObjectName("EDIT_SESSION"), OBJPROP_TEXT,
+                   StringFormat("%02d:%02d", g_sessionHour, g_sessionMinute));
+   double riskValue = g_riskMode == RISK_BALANCE_PERCENT ? g_riskPercent : g_riskAmount;
+   ObjectSetString(0, GetPanelObjectName("EDIT_RISK"), OBJPROP_TEXT,
+                   DoubleToString(riskValue, 2));
+
+   string status = "OCZEKIWANIE NA SESJE";
+   color statusColor = clrGold;
+   if(g_sessionTraded)
+   {
+      status = "TRANSAKCJA WYKONANA";
+      statusColor = clrLimeGreen;
+   }
+   else if(!g_automationEnabled)
+   {
+      status = "AUTOMAT WYLACZONY";
+      statusColor = clrOrangeRed;
+   }
+   else if(!g_allowBuy && !g_allowSell)
+   {
+      status = "WYBIERZ KIERUNEK";
+      statusColor = clrOrangeRed;
+   }
+   else if(g_zoneReady)
+   {
+      status = "CZEKA NA WYBICIE";
+      statusColor = clrDodgerBlue;
+   }
+   else if(GetWarsawTime() >= g_sessionWarsawTime)
+   {
+      status = "SESJA POMINIETA";
+      statusColor = clrTomato;
+   }
+
+   string statusName = GetPanelObjectName("STATUS");
+   ObjectSetString(0, statusName, OBJPROP_TEXT, status);
+   ObjectSetInteger(0, statusName, OBJPROP_COLOR, statusColor);
+   ChartRedraw(0);
+}
+
+bool CreateControlPanel()
+{
+   bool created = true;
+   created &= CreatePanelRectangle("BG", 12, 18, 350, 316);
+   created &= CreatePanelLabel("TITLE", "DAX BOOT - PANEL KONFIGURACYJNY",
+                              24, 30, clrWhite, 11);
+   created &= CreatePanelLabel("STATUS", "OCZEKIWANIE NA SESJE",
+                              24, 54, clrGold, 9);
+   created &= CreatePanelLabel("LABEL_SESSION", "Start czasu Warszawa:",
+                              24, 82, clrSilver, 9);
+   created &= CreatePanelEdit("EDIT_SESSION", "09:00", 190, 76, 156, 28);
+   created &= CreatePanelButton("BTN_BUY", "BUY", 24, 114, 156, 32);
+   created &= CreatePanelButton("BTN_SELL", "SELL", 190, 114, 156, 32);
+   created &= CreatePanelButton("BTN_SLTP", "SL / TP", 24, 156, 156, 32);
+   created &= CreatePanelButton("BTN_ZONE", "STREFA", 190, 156, 156, 32);
+   created &= CreatePanelButton("BTN_SPREAD", "SPREAD", 24, 198, 156, 32);
+   created &= CreatePanelButton("BTN_PROFILE", "PROFIL", 190, 198, 156, 32);
+   created &= CreatePanelButton("BTN_RISK_MODE", "RYZYKO", 24, 240, 156, 32);
+   created &= CreatePanelEdit("EDIT_RISK", "1.00", 190, 240, 156, 32);
+   created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT AKTYWNY",
+                                 24, 286, 322, 36);
+   if(created)
+      UpdateControlPanel();
+   return created;
+}
+
+void RefreshTradingDay()
+{
+   g_sessionDateKey = "";
+   InitializeTradingDay();
+   UpdateControlPanel();
+}
+
+bool ApplySessionTime(const string value)
+{
+   string normalized = value;
+   StringTrimLeft(normalized);
+   StringTrimRight(normalized);
+   int separator = StringFind(normalized, ":", 0);
+   if(separator <= 0 || StringFind(normalized, ":", separator + 1) >= 0)
+      return false;
+
+   int hour = (int)StringToInteger(StringSubstr(normalized, 0, separator));
+   int minute = (int)StringToInteger(StringSubstr(normalized, separator + 1));
+   if(hour < 0 || hour > 23 || minute < 0 || minute > 59)
+      return false;
+
+   g_sessionHour = hour;
+   g_sessionMinute = minute;
+   return true;
+}
+
+bool ApplyRiskValue(const string value)
+{
+   string normalized = value;
+   StringReplace(normalized, ",", ".");
+   double riskValue = StringToDouble(normalized);
+   if(riskValue <= 0.0)
+      return false;
+
+   if(g_riskMode == RISK_BALANCE_PERCENT)
+      g_riskPercent = riskValue;
+   else
+      g_riskAmount = riskValue;
+   return true;
 }
 
 double GetTickSize()
@@ -286,13 +565,13 @@ double NormalizePriceToTick(double price, bool roundUp)
 
 bool ValidateLotInputs()
 {
-   if(inpRiskMode == RISK_BALANCE_PERCENT && inpRiskPercent <= 0.0)
+   if(g_riskMode == RISK_BALANCE_PERCENT && g_riskPercent <= 0.0)
    {
       Print("DAX Boot: procent ryzyka musi byc wiekszy od zera.");
       return false;
    }
 
-   if(inpRiskMode == RISK_FIXED_AMOUNT && inpRiskAmount <= 0.0)
+   if(g_riskMode == RISK_FIXED_AMOUNT && g_riskAmount <= 0.0)
    {
       Print("DAX Boot: kwota ryzyka musi byc wieksza od zera.");
       return false;
@@ -313,9 +592,9 @@ double CalculateLots(double stopDistance)
       return 0.0;
    }
 
-   double riskAmount = inpRiskMode == RISK_BALANCE_PERCENT
-                       ? AccountInfoDouble(ACCOUNT_BALANCE) * inpRiskPercent / 100.0
-                       : inpRiskAmount;
+   double riskAmount = g_riskMode == RISK_BALANCE_PERCENT
+                       ? AccountInfoDouble(ACCOUNT_BALANCE) * g_riskPercent / 100.0
+                       : g_riskAmount;
    double lossPerLot = (stopDistance / tickSize) * tickValue;
    double requestedLots = riskAmount / lossPerLot;
    double minimumLots = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
@@ -343,13 +622,13 @@ double CalculateLots(double stopDistance)
 
 double GetAllowedSpreadPoints()
 {
-   return inpSpreadProfile == SPREAD_PROFILE_RAW ? 1.0 : 1.4;
+   return g_spreadProfile == SPREAD_PROFILE_RAW ? 1.0 : 1.4;
 }
 
 bool SpreadIsAllowed(const MqlTick &tick)
 {
    double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
-   if(!inpCheckSpread || point <= 0.0)
+   if(!g_checkSpread || point <= 0.0)
       return true;
 
    double spreadPoints = (tick.ask - tick.bid) / point;
@@ -431,9 +710,9 @@ bool ExecuteTrade(bool isBuy, const MqlTick &tick)
    if(lots <= 0.0)
       return false;
 
-   double brokerStopPrice = inpUseBrokerSlTp ? stopPrice : 0.0;
-   double brokerTargetPrice = inpUseBrokerSlTp ? targetPrice : 0.0;
-   if(inpUseBrokerSlTp &&
+   double brokerStopPrice = g_useBrokerSlTp ? stopPrice : 0.0;
+   double brokerTargetPrice = g_useBrokerSlTp ? targetPrice : 0.0;
+   if(g_useBrokerSlTp &&
       !ValidateBrokerDistance(isBuy, entryPrice, stopPrice, targetPrice))
    {
       PrintFormat("DAX Boot: odleglosc SL/TP nie spelnia wymagan Stops Level / Freeze Level.");
@@ -458,8 +737,8 @@ bool ExecuteTrade(bool isBuy, const MqlTick &tick)
                isBuy ? "BUY" : "SELL",
                lots,
                DoubleToString(entryPrice, _Digits),
-               inpUseBrokerSlTp ? DoubleToString(stopPrice, _Digits) : "BRAK",
-               inpUseBrokerSlTp ? DoubleToString(targetPrice, _Digits) : "BRAK");
+               g_useBrokerSlTp ? DoubleToString(stopPrice, _Digits) : "BRAK",
+               g_useBrokerSlTp ? DoubleToString(targetPrice, _Digits) : "BRAK");
    return true;
 }
 
@@ -474,8 +753,8 @@ void ProcessBreakout()
       return;
    }
 
-   bool buyBreakout = inpAllowBuy && tick.ask > g_zoneHigh;
-   bool sellBreakout = inpAllowSell && tick.bid < g_zoneLow;
+   bool buyBreakout = g_allowBuy && tick.ask > g_zoneHigh;
+   bool sellBreakout = g_allowSell && tick.bid < g_zoneLow;
    if(!buyBreakout && !sellBreakout)
       return;
 
@@ -507,17 +786,31 @@ void ProcessBreakout()
    if(HasOwnPosition())
    {
       MarkSessionAsTraded();
+      UpdateControlPanel();
       return;
    }
 
    g_lastOrderAttemptTime = TimeCurrent();
-   ExecuteTrade(buyBreakout, tick);
+   if(ExecuteTrade(buyBreakout, tick))
+      UpdateControlPanel();
 }
 
 int OnInit()
 {
-   if(inpSessionHour < 0 || inpSessionHour > 23 ||
-      inpSessionMinute < 0 || inpSessionMinute > 59)
+   g_sessionHour = inpSessionHour;
+   g_sessionMinute = inpSessionMinute;
+   g_allowBuy = inpAllowBuy;
+   g_allowSell = inpAllowSell;
+   g_showZone = inpShowZone;
+   g_riskMode = inpRiskMode;
+   g_riskPercent = inpRiskPercent;
+   g_riskAmount = inpRiskAmount;
+   g_useBrokerSlTp = inpUseBrokerSlTp;
+   g_spreadProfile = inpSpreadProfile;
+   g_checkSpread = inpCheckSpread;
+
+   if(g_sessionHour < 0 || g_sessionHour > 23 ||
+      g_sessionMinute < 0 || g_sessionMinute > 59)
    {
       Print("DAX Boot: nieprawidlowa godzina startu sesji.");
       return INIT_PARAMETERS_INCORRECT;
@@ -526,7 +819,7 @@ int OnInit()
    if(!ValidateLotInputs())
       return INIT_PARAMETERS_INCORRECT;
 
-   if(!inpAllowBuy && !inpAllowSell)
+   if(!g_allowBuy && !g_allowSell)
       Print("DAX Boot: oba kierunki sa wylaczone; automat pozostaje bezczynny do zmiany ustawien.");
 
    g_objectPrefix = StringFormat("DAX_BOOT_%I64d_", (long)inpMagicNumber);
@@ -534,10 +827,12 @@ int OnInit()
    g_trade.SetDeviationInPoints(inpDeviationPoints);
    g_trade.SetTypeFillingBySymbol(_Symbol);
    InitializeTradingDay();
+   if(!CreateControlPanel())
+      Print("DAX Boot: panel konfiguracyjny nie zostal utworzony w calosci.");
 
    PrintFormat("DAX Boot: uruchomiony na %s. Profil spreadu: %s (limit %s pkt).",
                _Symbol,
-               inpSpreadProfile == SPREAD_PROFILE_RAW ? "RAW" : "STANDARD",
+               g_spreadProfile == SPREAD_PROFILE_RAW ? "RAW" : "STANDARD",
                DoubleToString(GetAllowedSpreadPoints(), 1));
    return INIT_SUCCEEDED;
 }
@@ -557,8 +852,93 @@ void OnTick()
    if(GetWarsawTime() < g_sessionWarsawTime)
       return;
 
-   if(!g_zoneReady && !BuildZone())
-      return;
+   if(!g_zoneReady)
+   {
+      if(!BuildZone())
+         return;
+      UpdateControlPanel();
+   }
 
    ProcessBreakout();
+}
+
+void OnChartEvent(const int id, const long &lparam, const double &dparam,
+                  const string &sparam)
+{
+   if(id == CHARTEVENT_OBJECT_CLICK)
+   {
+      if(sparam == GetPanelObjectName("BTN_ACTIVE"))
+      {
+         g_automationEnabled = !g_automationEnabled;
+         if(g_automationEnabled)
+            RefreshTradingDay();
+         else
+         {
+            g_dayEligible = false;
+            UpdateControlPanel();
+         }
+      }
+      else if(sparam == GetPanelObjectName("BTN_BUY"))
+      {
+         g_allowBuy = !g_allowBuy;
+         RefreshTradingDay();
+      }
+      else if(sparam == GetPanelObjectName("BTN_SELL"))
+      {
+         g_allowSell = !g_allowSell;
+         RefreshTradingDay();
+      }
+      else if(sparam == GetPanelObjectName("BTN_SLTP"))
+      {
+         g_useBrokerSlTp = !g_useBrokerSlTp;
+         UpdateControlPanel();
+      }
+      else if(sparam == GetPanelObjectName("BTN_ZONE"))
+      {
+         g_showZone = !g_showZone;
+         if(g_showZone && g_zoneReady)
+            DrawZone(g_sessionBrokerTime - ZONE_BAR_COUNT * 60,
+                     g_sessionBrokerTime - 1);
+         else if(!g_showZone)
+            ObjectDelete(0, g_objectPrefix + "ZONE");
+         UpdateControlPanel();
+      }
+      else if(sparam == GetPanelObjectName("BTN_SPREAD"))
+      {
+         g_checkSpread = !g_checkSpread;
+         UpdateControlPanel();
+      }
+      else if(sparam == GetPanelObjectName("BTN_PROFILE"))
+      {
+         g_spreadProfile = g_spreadProfile == SPREAD_PROFILE_RAW
+                           ? SPREAD_PROFILE_STANDARD
+                           : SPREAD_PROFILE_RAW;
+         UpdateControlPanel();
+      }
+      else if(sparam == GetPanelObjectName("BTN_RISK_MODE"))
+      {
+         g_riskMode = g_riskMode == RISK_BALANCE_PERCENT
+                      ? RISK_FIXED_AMOUNT
+                      : RISK_BALANCE_PERCENT;
+         UpdateControlPanel();
+      }
+      return;
+   }
+
+   if(id != CHARTEVENT_OBJECT_ENDEDIT)
+      return;
+
+   string enteredValue = ObjectGetString(0, sparam, OBJPROP_TEXT);
+   if(sparam == GetPanelObjectName("EDIT_SESSION"))
+   {
+      if(!ApplySessionTime(enteredValue))
+         Print("DAX Boot: poprawny format godziny sesji to GG:MM, np. 09:00.");
+      RefreshTradingDay();
+   }
+   else if(sparam == GetPanelObjectName("EDIT_RISK"))
+   {
+      if(!ApplyRiskValue(enteredValue))
+         Print("DAX Boot: wartosc ryzyka musi byc wieksza od zera.");
+      UpdateControlPanel();
+   }
 }

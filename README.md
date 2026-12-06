@@ -52,6 +52,24 @@ Kontrola spreadu może być wyłączona w parametrach. Limit jest mierzony na po
 - `Profil spreadu`
 - `Magic Number`
 
+## 🖥️ Panel na wykresie
+
+Po uruchomieniu Expert Advisora na wykresie pojawia się panel `DAX BOOT`.
+Pozwala on bez ponownego ładowania automatu:
+
+- włączyć lub wyłączyć pracę EA,
+- przełączać BUY i SELL,
+- zmienić godzinę sesji w formacie `GG:MM`,
+- włączyć lub wyłączyć brokerowe SL/TP,
+- pokazać lub ukryć strefę,
+- włączyć kontrolę spreadu oraz przechodzić między profilami RAW i STANDARD,
+- przechodzić między ryzykiem procentowym a kwotowym,
+- edytować aktywną wartość ryzyka.
+
+Zmiany panelu obowiązują natychmiast dla następnej transakcji. Po usunięciu
+EA z wykresu albo ponownym uruchomieniu terminala przywracane są wartości
+początkowe z okna `Inputs`.
+
 Można wybrać BUY, SELL, oba kierunki albo żadnego. Stan bez kierunków utrzymuje automat bezczynnym bez wysyłania zleceń.
 
 ## 🚀 Instalacja
