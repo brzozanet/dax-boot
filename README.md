@@ -1,3 +1,5 @@
+![Screenshot App](https://raw.githubusercontent.com/brzozanet/dax-boot/refs/heads/main/assets/screen-daxboot-v01.jpg)
+
 # 🚀 DAX Boot
 
 `DAX Boot` to automat dla MetaTrader 5 wspierający scapling podczas otwarć indeksów (domyślnie DAX), dzięki opcjom konfiguracji mozliwy do wykorzyatania także na innych indeksach (godzinach). Na zadany sygnał startu automatycznie wyznacza strefę z pięciu ostatnich zamkniętych swiec M1, czeka na wybicie tickowe i uruchamia jedną pozycje BUY albo SELL.

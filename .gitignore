@@ -1,6 +1,6 @@
 # Pliki skompilowane MQL5 (odpowiednik folderu dist/build)
-*.ex5
-*.ex4
+# *.ex5
+# *.ex4
 
 # Cache kompilatora MetaEditor i logi kompilacji
 mql5.cache
