@@ -22,6 +22,10 @@
 
 Domyślnie automat uruchomi pozycję BUY lub SELL, zależnie od tego, w która stronę wyjdzie cena ze strefy na otwarciu sesji ⟶ przyciski `BUY: WLACZONY`, `SELL: WLACZONY`. Jeżeli z analizy technicznej przeprowadzonej samodzielnie przez użytkownika przed otwarciem sesji, wynika że powyżej lub poniżej strefy znajdują się blokady (np. strefy wybicia korekt lub strefy wolumenowe), użytkownik może wymusić brak uruchomienia pozycji w danym kierunku, nawet jeśli cena podąży w tym kierunku. Przykładowo: z analizy technicznej przeprowadzonej przez użytkownika wynika, że pod strefą znajdują się blokady które mogą zablokować ruch ceny - w tej sytuacji klikamy `SELL: WLACZONY` który zamieni się wtedy na `SELL: WYLACZONY` i pozycja w dół nie uruchomi się, nawet gdy cena pójdzie w tym kierunku.
 
+## ‼️ Automat działa w tle, póki go nie wyłączysz!
+
+Pamiętaj, że automat działa cały czas w tle, nawet jeśli go ukryjesz przyciskiem `X`. Zamknięcie panelu przyciskiem `X` usuwa jedynie interfejs z wykresu. Aby go wyłączyć należy kliknąć przycisk na dole panelu `AUTOMAT AKTYWNY`. Przycisk zmieni wtedy nazwe na `AUTOMAT WYLACZONY`. W przeciwnym przypadku automat **zawsze** o zadanej godzinie będzie próbował uruchomić pozycję. Domyślnie narzędzie uruchamia się w opcji `AUTOMAT WYLACZONY`. Używając narzędzia przyjmujesz to do wiadomości!
+
 ## 📊 Ryzyko i wolumen
 
 Użytkownik wybiera jedno z dwóch:
@@ -80,8 +84,6 @@ Pozwala on bez ponownego ładowania automatu:
 - zamknąć panel przyciskiem `X`.
 
 Panel pokazuje aktualny stan automatu, w tym uzbrojenie przed startem, budowanie strefy, oczekiwanie na wybicie, weekend oraz pominiętą sesję. Zmiany panelu obowiązują natychmiast dla następnej transakcji. Po usunięciu EA z wykresu albo ponownym uruchomieniu terminala przywracane są wartości początkowe z okna `Inputs`.
-
-**Uwaga:** Zamknięcie panelu przyciskiem `X` usuwa jedynie interfejs z wykresu; automat nadal działa w tle. Aby go wyłączyć należy kliknąć przycisk na dole panelu `AUTOMAT AKTYWNY`. Przycisk zmieni wtedy nazwe na `AUTOMAT WYLACZONY`
 
 ## ⚠️ Ograniczenia i ryzyko
 
