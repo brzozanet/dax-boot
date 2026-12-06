@@ -428,15 +428,23 @@ void UpdateControlPanel()
                           : "RYZYKO: KWOTA",
                        true);
 
-   ObjectSetString(0, GetPanelObjectName("EDIT_SESSION"), OBJPROP_TEXT,
-                   StringFormat("%02d:%02d", g_sessionHour, g_sessionMinute));
+   ObjectSetString(0, GetPanelObjectName("EDIT_HOUR"), OBJPROP_TEXT,
+                   StringFormat("%02d", g_sessionHour));
+   ObjectSetString(0, GetPanelObjectName("EDIT_MINUTE"), OBJPROP_TEXT,
+                   StringFormat("%02d", g_sessionMinute));
    double riskValue = g_riskMode == RISK_BALANCE_PERCENT ? g_riskPercent : g_riskAmount;
    ObjectSetString(0, GetPanelObjectName("EDIT_RISK"), OBJPROP_TEXT,
                    DoubleToString(riskValue, 2));
 
    string status = "OCZEKIWANIE NA SESJE";
    color statusColor = clrGold;
-   if(g_sessionTraded)
+   datetime warsawNow = GetWarsawTime();
+   if(!IsTradingDay(warsawNow))
+   {
+      status = "DZISIAJ WEEKEND - HANDEL PON.-PT.";
+      statusColor = clrOrange;
+   }
+   else if(g_sessionTraded)
    {
       status = "TRANSAKCJA WYKONANA";
       statusColor = clrLimeGreen;
@@ -451,14 +459,25 @@ void UpdateControlPanel()
       status = "WYBIERZ KIERUNEK";
       statusColor = clrOrangeRed;
    }
+   else if(g_dayEligible && warsawNow < g_sessionWarsawTime)
+   {
+      status = StringFormat("UZBROJONY - START %02d:%02d WARSZAWA",
+                            g_sessionHour, g_sessionMinute);
+      statusColor = clrGold;
+   }
    else if(g_zoneReady)
    {
       status = "CZEKA NA WYBICIE";
       statusColor = clrDodgerBlue;
    }
-   else if(GetWarsawTime() >= g_sessionWarsawTime)
+   else if(g_dayEligible && warsawNow >= g_sessionWarsawTime)
    {
-      status = "SESJA POMINIETA";
+      status = "BUDOWANIE STREFY M1";
+      statusColor = clrDodgerBlue;
+   }
+   else if(warsawNow >= g_sessionWarsawTime)
+   {
+      status = "SESJA POMINIETA - WLACZ PRZED STARTEM";
       statusColor = clrTomato;
    }
 
@@ -479,7 +498,10 @@ bool CreateControlPanel()
                               24, 54, clrGold, 9);
    created &= CreatePanelLabel("LABEL_SESSION", "Start czasu Warszawa:",
                               24, 82, clrSilver, 9);
-   created &= CreatePanelEdit("EDIT_SESSION", "09:00", 190, 76, 156, 28);
+   created &= CreatePanelEdit("EDIT_HOUR", "09", 220, 76, 52, 28);
+   created &= CreatePanelLabel("LABEL_TIME_SEPARATOR", ":",
+                              278, 82, clrWhite, 10);
+   created &= CreatePanelEdit("EDIT_MINUTE", "00", 294, 76, 52, 28);
    created &= CreatePanelButton("BTN_BUY", "BUY", 24, 114, 156, 32);
    created &= CreatePanelButton("BTN_SELL", "SELL", 190, 114, 156, 32);
    created &= CreatePanelButton("BTN_SLTP", "SL / TP", 24, 156, 156, 32);
@@ -511,21 +533,43 @@ void RefreshTradingDay()
    UpdateControlPanel();
 }
 
-bool ApplySessionTime(const string value)
+bool IsNumericText(const string value)
 {
-   string normalized = value;
-   StringTrimLeft(normalized);
-   StringTrimRight(normalized);
-   int separator = StringFind(normalized, ":", 0);
-   if(separator <= 0 || StringFind(normalized, ":", separator + 1) >= 0)
+   int length = StringLen(value);
+   if(length <= 0)
       return false;
 
-   int hour = (int)StringToInteger(StringSubstr(normalized, 0, separator));
-   int minute = (int)StringToInteger(StringSubstr(normalized, separator + 1));
-   if(hour < 0 || hour > 23 || minute < 0 || minute > 59)
+   for(int index = 0; index < length; ++index)
+   {
+      ushort character = StringGetCharacter(value, index);
+      if(character < '0' || character > '9')
+         return false;
+   }
+   return true;
+}
+
+bool ApplySessionHour(const string value)
+{
+   if(!IsNumericText(value))
+      return false;
+
+   int hour = (int)StringToInteger(value);
+   if(hour < 0 || hour > 23)
       return false;
 
    g_sessionHour = hour;
+   return true;
+}
+
+bool ApplySessionMinute(const string value)
+{
+   if(!IsNumericText(value))
+      return false;
+
+   int minute = (int)StringToInteger(value);
+   if(minute < 0 || minute > 59)
+      return false;
+
    g_sessionMinute = minute;
    return true;
 }
@@ -944,10 +988,16 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
       return;
 
    string enteredValue = ObjectGetString(0, sparam, OBJPROP_TEXT);
-   if(sparam == GetPanelObjectName("EDIT_SESSION"))
+   if(sparam == GetPanelObjectName("EDIT_HOUR"))
    {
-      if(!ApplySessionTime(enteredValue))
-         Print("DAX Boot: poprawny format godziny sesji to GG:MM, np. 09:00.");
+      if(!ApplySessionHour(enteredValue))
+         Print("DAX Boot: godzina sesji musi byc liczba od 00 do 23.");
+      RefreshTradingDay();
+   }
+   else if(sparam == GetPanelObjectName("EDIT_MINUTE"))
+   {
+      if(!ApplySessionMinute(enteredValue))
+         Print("DAX Boot: minuta sesji musi byc liczba od 00 do 59.");
       RefreshTradingDay();
    }
    else if(sparam == GetPanelObjectName("EDIT_RISK"))

@@ -59,7 +59,7 @@ Pozwala on bez ponownego ładowania automatu:
 
 - włączyć lub wyłączyć pracę EA,
 - przełączać BUY i SELL,
-- zmienić godzinę sesji w formacie `GG:MM`,
+- zmienić oddzielnie godzinę i minuty sesji,
 - włączyć lub wyłączyć brokerowe SL/TP,
 - pokazać lub ukryć strefę,
 - włączyć kontrolę spreadu oraz przechodzić między profilami DAX i NASDAQ,
