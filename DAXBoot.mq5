@@ -474,6 +474,7 @@ bool CreateControlPanel()
    created &= CreatePanelRectangle("BG", 12, 18, 350, 350);
    created &= CreatePanelLabel("TITLE", "DAX BOOT - PANEL KONFIGURACYJNY",
                               24, 30, clrWhite, 11);
+   created &= CreatePanelButton("BTN_CLOSE", "X", 326, 25, 24, 24);
    created &= CreatePanelLabel("STATUS", "OCZEKIWANIE NA SESJE",
                               24, 54, clrGold, 9);
    created &= CreatePanelLabel("LABEL_SESSION", "Start czasu Warszawa:",
@@ -493,7 +494,13 @@ bool CreateControlPanel()
                               "© brzozanet. Używasz na własną odpowiedzialność",
                               24, 336, clrGray, 8);
    if(created)
+   {
+      string closeName = GetPanelObjectName("BTN_CLOSE");
+      ObjectSetInteger(0, closeName, OBJPROP_BGCOLOR, C'100,35,35');
+      ObjectSetInteger(0, closeName, OBJPROP_COLOR, clrWhite);
+      ObjectSetInteger(0, closeName, OBJPROP_BORDER_COLOR, C'150,55,55');
       UpdateControlPanel();
+   }
    return created;
 }
 
@@ -880,6 +887,11 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
             g_dayEligible = false;
             UpdateControlPanel();
          }
+      }
+      else if(sparam == GetPanelObjectName("BTN_CLOSE"))
+      {
+         ObjectsDeleteAll(0, g_objectPrefix + "PANEL_");
+         ChartRedraw(0);
       }
       else if(sparam == GetPanelObjectName("BTN_BUY"))
       {
