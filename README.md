@@ -71,7 +71,8 @@ Kontrola spreadu może być wyłączona. Limit jest mierzony na podstawie różn
 ## 🖥️ Panel na wykresie
 
 Po uruchomieniu Expert Advisora na wykresie pojawia się panel `DAX BOOT`.
-Pozwala on bez ponownego ładowania automatu:
+Automat startuje domyślnie ze statusem `AUTOMAT WYLACZONY`, aby zapobiec
+przypadkowemu otwarciu pozycji. Panel pozwala bez ponownego ładowania automatu:
 
 - włączyć lub wyłączyć pracę EA,
 - przełączać BUY i SELL,

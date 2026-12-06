@@ -57,7 +57,7 @@ double   g_riskAmount = 100.0;
 bool     g_dayEligible = false;
 bool     g_zoneReady = false;
 bool     g_sessionTraded = false;
-bool     g_automationEnabled = true;
+bool     g_automationEnabled = false;
 bool     g_allowBuy = true;
 bool     g_allowSell = true;
 bool     g_showZone = true;
@@ -513,7 +513,7 @@ bool CreateControlPanel()
    created &= CreatePanelButton("BTN_PROFILE", "PROFIL", 190, 198, 156, 32);
    created &= CreatePanelButton("BTN_RISK_MODE", "RYZYKO", 24, 240, 156, 32);
    created &= CreatePanelEdit("EDIT_RISK", "1.00", 190, 240, 156, 32);
-   created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT AKTYWNY",
+   created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT WYLACZONY",
                                  24, 286, 322, 36);
    created &= CreatePanelLabel("FOOTER",
                               "© brzoza.net. Używasz na własną odpowiedzialność",
