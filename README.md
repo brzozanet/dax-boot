@@ -34,8 +34,8 @@ Wolumen jest nadal liczony względem technicznego poziomu SL strefy.
 
 Wbudowane profile:
 
-- `RAW`: limit `1.0` punktu,
-- `STANDARD`: limit `1.4` punktu.
+- `DAX`: limit `1.0` punktu,
+- `NASDAQ`: limit `0.4` punktu.
 
 Kontrola spreadu może być wyłączona w parametrach. Limit jest mierzony na podstawie roznicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
 
@@ -62,7 +62,7 @@ Pozwala on bez ponownego ładowania automatu:
 - zmienić godzinę sesji w formacie `GG:MM`,
 - włączyć lub wyłączyć brokerowe SL/TP,
 - pokazać lub ukryć strefę,
-- włączyć kontrolę spreadu oraz przechodzić między profilami RAW i STANDARD,
+- włączyć kontrolę spreadu oraz przechodzić między profilami DAX i NASDAQ,
 - przechodzić między ryzykiem procentowym a kwotowym,
 - edytować aktywną wartość ryzyka.
 

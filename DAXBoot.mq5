@@ -13,8 +13,8 @@ enum ERiskMode
 
 enum ESpreadProfile
 {
-   SPREAD_PROFILE_RAW = 0,
-   SPREAD_PROFILE_STANDARD = 1
+   SPREAD_PROFILE_DAX = 0,
+   SPREAD_PROFILE_NASDAQ = 1
 };
 
 input group "=== Sesja i sygnal ==="
@@ -32,7 +32,7 @@ input double         inpRiskAmount       = 100.0;                // Ryzyko jako 
 input group "=== SL / TP i realizacja ==="
 input bool           inpUseBrokerSlTp    = true;                 // Ustaw brokerowe SL i TP
 input ulong          inpDeviationPoints  = 20;                   // Maksymalna odchyłka ceny (punkty brokera)
-input ESpreadProfile inpSpreadProfile    = SPREAD_PROFILE_RAW;   // Profil spreadu: RAW 1.0 / STANDARD 1.4
+input ESpreadProfile inpSpreadProfile    = SPREAD_PROFILE_DAX;    // Profil spreadu: DAX 1.0 / NASDAQ 0.4
 input bool           inpCheckSpread      = true;                 // Blokuj wejscie przy zbyt duzym spreadzie
 input ulong          inpMagicNumber      = 90500;                // Magic Number
 
@@ -64,7 +64,7 @@ bool     g_showZone = true;
 bool     g_useBrokerSlTp = true;
 bool     g_checkSpread = true;
 ERiskMode      g_riskMode = RISK_BALANCE_PERCENT;
-ESpreadProfile g_spreadProfile = SPREAD_PROFILE_RAW;
+ESpreadProfile g_spreadProfile = SPREAD_PROFILE_DAX;
 
 bool IsWarsawDaylightSaving(datetime utcTime)
 {
@@ -418,9 +418,9 @@ void UpdateControlPanel()
                        g_checkSpread ? "SPREAD: KONTROLA ON" : "SPREAD: KONTROLA OFF",
                        g_checkSpread);
    SetPanelButtonState("BTN_PROFILE",
-                       g_spreadProfile == SPREAD_PROFILE_RAW
-                          ? "PROFIL: RAW 1.0"
-                          : "PROFIL: STANDARD 1.4",
+                       g_spreadProfile == SPREAD_PROFILE_DAX
+                          ? "PROFIL: DAX 1.0"
+                          : "PROFIL: NASDAQ 0.4",
                        true);
    SetPanelButtonState("BTN_RISK_MODE",
                        g_riskMode == RISK_BALANCE_PERCENT
@@ -471,7 +471,7 @@ void UpdateControlPanel()
 bool CreateControlPanel()
 {
    bool created = true;
-   created &= CreatePanelRectangle("BG", 12, 18, 350, 316);
+   created &= CreatePanelRectangle("BG", 12, 18, 350, 350);
    created &= CreatePanelLabel("TITLE", "DAX BOOT - PANEL KONFIGURACYJNY",
                               24, 30, clrWhite, 11);
    created &= CreatePanelLabel("STATUS", "OCZEKIWANIE NA SESJE",
@@ -489,6 +489,9 @@ bool CreateControlPanel()
    created &= CreatePanelEdit("EDIT_RISK", "1.00", 190, 240, 156, 32);
    created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT AKTYWNY",
                                  24, 286, 322, 36);
+   created &= CreatePanelLabel("FOOTER",
+                              "© brzozanet. Używasz na własną odpowiedzialność",
+                              24, 336, clrGray, 8);
    if(created)
       UpdateControlPanel();
    return created;
@@ -622,7 +625,7 @@ double CalculateLots(double stopDistance)
 
 double GetAllowedSpreadPoints()
 {
-   return g_spreadProfile == SPREAD_PROFILE_RAW ? 1.0 : 1.4;
+   return g_spreadProfile == SPREAD_PROFILE_DAX ? 1.0 : 0.4;
 }
 
 bool SpreadIsAllowed(const MqlTick &tick)
@@ -832,7 +835,7 @@ int OnInit()
 
    PrintFormat("DAX Boot: uruchomiony na %s. Profil spreadu: %s (limit %s pkt).",
                _Symbol,
-               g_spreadProfile == SPREAD_PROFILE_RAW ? "RAW" : "STANDARD",
+               g_spreadProfile == SPREAD_PROFILE_DAX ? "DAX" : "NASDAQ",
                DoubleToString(GetAllowedSpreadPoints(), 1));
    return INIT_SUCCEEDED;
 }
@@ -910,9 +913,9 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
       }
       else if(sparam == GetPanelObjectName("BTN_PROFILE"))
       {
-         g_spreadProfile = g_spreadProfile == SPREAD_PROFILE_RAW
-                           ? SPREAD_PROFILE_STANDARD
-                           : SPREAD_PROFILE_RAW;
+         g_spreadProfile = g_spreadProfile == SPREAD_PROFILE_DAX
+                           ? SPREAD_PROFILE_NASDAQ
+                           : SPREAD_PROFILE_DAX;
          UpdateControlPanel();
       }
       else if(sparam == GetPanelObjectName("BTN_RISK_MODE"))
