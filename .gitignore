@@ -1,0 +1,45 @@
+# Pliki skompilowane MQL5 (odpowiednik folderu dist/build)
+*.ex5
+*.ex4
+
+# Cache kompilatora MetaEditor i logi kompilacji
+mql5.cache
+mql4.cache
+*.log
+*.tmp
+
+# Pliki tymczasowe Testera Strategii i optymalizacji
+*.opt
+*.tst
+*.hc
+*.chr
+*.prf
+
+# Konfiguracja VS Code + wtyczka MQL Tools (WAŻNE!)
+# MQL Tools wpisuje tu lokalne ścieżki z unikalnym hashem Twojego
+# folderu AppData (.../Terminal/<HASH>/MQL5). Nie wrzucaj ich do repo,
+# bo na innym komputerze ścieżki i tak nie zadziałają.
+.vscode/c_cpp_properties.json
+.vscode/settings.json
+.vscode/launch.json
+.vscode/.browse.vc.db*
+.vscode/ipch/
+
+# Jeśli chcesz wersjonować wspólne rozszerzenia dla repo, odblokuj:
+!.vscode/extensions.json
+
+# Dane wrażliwe i lokalne konfiguracje (odpowiednik .env)
+*.local.mqh
+*.secret.mqh
+*_secret.*
+
+# Śmieci systemowe (Windows / macOS)
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+.DS_Store
+
+# Zabezpieczenie na przyszłość
+node_modules/
+.env
+.env.*
