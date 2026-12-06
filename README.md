@@ -85,4 +85,8 @@ Panel pokazuje aktualny stan automatu, w tym uzbrojenie przed startem, budowanie
 
 ## ⚠️ Ograniczenia i ryzyko
 
-Przed użyciem na rachunku rzeczywistym **obowiązkowo** zapoznaj się uważnie z opisem automatu oraz sprawdź na koncie demo. Żadna strategia nie ma 100% skuteczności. Każda metoda analizowania rynku może generować zarówno trafne, jak i błędne przewidywania. Jako autor wskaźnika nie biorę żadnej odpowiedzialności za jakiekolwiek ewentualne straty finansowe wynikłe z jego używania. Użytkownik ponosi pełną odpowiedzialność za własne decyzje, zarządzanie ryzykiem i wszelkie działania na rynku.
+Przed użyciem na rachunku rzeczywistym **obowiązkowo** zapoznaj się uważnie z opisem automatu oraz sprawdź na koncie demo.
+
+Żadna strategia nie ma 100% skuteczności. Każda metoda analizowania rynku może generować zarówno trafne, jak i błędne przewidywania.
+
+Jako autor wskaźnika nie biorę żadnej odpowiedzialności za jakiekolwiek ewentualne straty finansowe wynikłe z jego używania. Użytkownik ponosi pełną odpowiedzialność za własne decyzje, zarządzanie ryzykiem i wszelkie działania na rynku.
