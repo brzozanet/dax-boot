@@ -2,21 +2,25 @@
 
 # 🚀 DAX Boot
 
-`DAX Boot` to automat dla MetaTrader 5 wspierający scapling podczas otwarć indeksów (domyślnie DAX), dzięki opcjom konfiguracji mozliwy do wykorzyatania także na innych indeksach (godzinach). Na zadany sygnał startu automatycznie wyznacza strefę z pięciu ostatnich zamkniętych swiec M1, czeka na wybicie tickowe i uruchamia jedną pozycje BUY albo SELL.
+`DAX Boot` to automat dla MetaTrader 5 wspierający scalping podczas otwarć indeksów, domyślnie DAX. Dzięki konfigurowanej godzinie sesji może być używany także na innych rynkach, np. NASDAQ. Na podstawie pięciu ostatnich zamkniętych świec M1 wyznacza strefę, obserwuje tickowe wybicie i może uruchomić jedną pozycję BUY albo SELL.
+
+## 📥 Pobierz
+
+[Pobierz DAXBoot.ex5](download/DAXBoot.ex5)
 
 ## 🧭 Główna logika
 
 1. Godzina sesji jest interpretowana w czasie Warszawy z automatyczną zmianą CET/CEST.
 2. Dla startu `09:00` strefa obejmuje świece od `08:55` do `08:59`.
 3. BUY wymaga wybicia w górę przez `ASK`, a SELL wybicia w dół przez `BID`.
-4. SL znajduje się po przeciwnej stronie strefy.
-5. TP znajduje się o jedną pełną wysokość strefy od wybitej krawędzi.
-6. Automat uruchamia najwyżej jedną transakcję dziennie dla symbolu i Magic Number.
-7. Jeżeli automat zostanie uruchomiony po godzinie sesji, nie odtwarza opóźnionego sygnału dla bieżącego dnia.
+4. SL znajduje się po przeciwnej stronie strefy, a TP o jedną pełną wysokość strefy od wybitej krawędzi.
+5. Automat uruchamia najwyżej jedną transakcję dziennie dla symbolu i Magic Number.
+6. Jeżeli automat zostanie uruchomiony po godzinie sesji, nie odtwarza opóźnionego sygnału dla bieżącego dnia.
+7. Handel jest domyślnie aktywny od poniedziałku do piątku.
 
 ## 📊 Ryzyko i wolumen
 
-Uzytkownik wybiera jedno z dwóch:
+Użytkownik wybiera jedno z dwóch:
 
 - procent salda aktywnego konta,
 - kwota w walucie rachunku.
@@ -34,12 +38,12 @@ Wolumen jest nadal liczony względem technicznego poziomu SL strefy.
 
 ## 📈 Spread
 
-Wbudowane profile:
+Wbudowane limity uruchamiane z panelu:
 
-- `DAX`: limit `1.0` punktu,
-- `NASDAQ`: limit `0.4` punktu.
+- `SPREAD 1.0 (DAX)`,
+- `SPREAD 0.4 (NASDAQ)`.
 
-Kontrola spreadu może być wyłączona w parametrach. Limit jest mierzony na podstawie roznicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
+Kontrola spreadu może być wyłączona. Limit jest mierzony na podstawie różnicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
 
 ## ⚙️ Parametry główne
 
@@ -64,22 +68,15 @@ Pozwala on bez ponownego ładowania automatu:
 - zmienić oddzielnie godzinę i minuty sesji,
 - włączyć lub wyłączyć brokerowe SL/TP,
 - pokazać lub ukryć strefę,
-- włączyć kontrolę spreadu oraz przechodzić między profilami DAX i NASDAQ,
+- włączyć kontrolę spreadu oraz przełączać `SPREAD 1.0 (DAX)` / `SPREAD 0.4 (NASDAQ)`,
 - przechodzić między ryzykiem procentowym a kwotowym,
-- edytować aktywną wartość ryzyka.
+- edytować aktywną wartość ryzyka,
+- zamknąć panel przyciskiem `X`.
 
-Zmiany panelu obowiązują natychmiast dla następnej transakcji. Po usunięciu
-EA z wykresu albo ponownym uruchomieniu terminala przywracane są wartości
-początkowe z okna `Inputs`.
+Panel pokazuje aktualny stan automatu, w tym uzbrojenie przed startem, budowanie strefy, oczekiwanie na wybicie, weekend oraz pominiętą sesję. Zamknięcie panelu przyciskiem `X` usuwa jedynie interfejs z wykresu; automat nadal działa w tle.
 
-Można wybrać BUY, SELL, oba kierunki albo żadnego. Stan bez kierunków utrzymuje automat bezczynnym bez wysyłania zleceń.
+Zmiany panelu obowiązują natychmiast dla następnej transakcji. Po usunięciu EA z wykresu albo ponownym uruchomieniu terminala przywracane są wartości początkowe z okna `Inputs`.
 
-## 🚀 Instalacja
-
-1. Umieść plik `DAX Boot.mq5` w katalogu `MQL5\Experts`.
-2. Otworz go w MetaEditor i skompiluj.
-3. Uruchom na wykresie wybranego symbolu, np. DAX/DE40 lub NASDAQ/US100.
-4. Włącz Algo Trading.
-5. Uruchom DAX Boot przed skonfigurowaną godziną sesji.
+Można wybrać BUY, SELL, oba kierunki albo żadnego. Stan bez kierunków utrzymuje automat bezczynny, bez wysyłania zleceń. Aktywny przycisk BUY jest niebieski, a aktywny SELL czerwony. W stopce panelu widoczna jest informacja: `© brzozanet. Używasz na własną odpowiedzialność`.
 
 Przed użyciem na rachunku rzeczywistym sprawdź na testerze lub koncie demo: nazwę symbolu, minimalny wolumen, krok ticka, wartość ticka, spread oraz ograniczenia Stops/Freeze Level konkretnego brokera.
