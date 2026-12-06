@@ -18,6 +18,10 @@
 6. Jeżeli automat zostanie uruchomiony po godzinie sesji, nie odtwarza opóźnionego sygnału dla bieżącego dnia.
 7. Handel jest domyślnie aktywny od poniedziałku do piątku.
 
+## ↕️ Aktywne BUY / SELL
+
+Domyślnie automat uruchomi pozycję BUY lub SELL, zależnie od tego, w która stronę wyjdzie cena ze strefy na otwarciu sesji ⟶ przyciski `BUY: WLACZONY`, `SELL: WLACZONY`. Jeżeli z analizy technicznej przeprowadzonej samodzielnie przez użytkownika przed otwarciem sesji, wynika że powyżej lub poniżej strefy znajdują się blokady (np. strefy wybicia korekt lub strefy wolumenowe), użytkownik może wymusić brak uruchomienia pozycji w danym kierunku, nawet jeśli cena podąży w tym kierunku. Przykładowo: z analizy technicznej przeprowadzonej przez użytkownika wynika, że pod strefą znajdują się blokady które mogą zablokować ruch ceny - w tej sytuacji klikamy `SELL: WLACZONY` który zamieni się wtedy na `SELL: WYLACZONY` i pozycja nie uruchomi się, nawet gdy cena pójdzie w tym kierunku.
+
 ## 📊 Ryzyko i wolumen
 
 Użytkownik wybiera jedno z dwóch:
@@ -42,6 +46,8 @@ Wbudowane limity uruchamiane z panelu:
 
 - `SPREAD 1.0 (DAX)`,
 - `SPREAD 0.4 (NASDAQ)`.
+
+Wartości spread dotyczą konta typu RAW u brokera QuoMarkets. Konto typu RAW (z niskim spreadem, ale z prowizją w wyniku końcowym) jest dedykowane do scalpingu.
 
 Kontrola spreadu może być wyłączona. Limit jest mierzony na podstawie różnicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
 
@@ -73,10 +79,10 @@ Pozwala on bez ponownego ładowania automatu:
 - edytować aktywną wartość ryzyka,
 - zamknąć panel przyciskiem `X`.
 
-Panel pokazuje aktualny stan automatu, w tym uzbrojenie przed startem, budowanie strefy, oczekiwanie na wybicie, weekend oraz pominiętą sesję. Zamknięcie panelu przyciskiem `X` usuwa jedynie interfejs z wykresu; automat nadal działa w tle.
+Panel pokazuje aktualny stan automatu, w tym uzbrojenie przed startem, budowanie strefy, oczekiwanie na wybicie, weekend oraz pominiętą sesję. Zmiany panelu obowiązują natychmiast dla następnej transakcji. Po usunięciu EA z wykresu albo ponownym uruchomieniu terminala przywracane są wartości początkowe z okna `Inputs`.
 
-Zmiany panelu obowiązują natychmiast dla następnej transakcji. Po usunięciu EA z wykresu albo ponownym uruchomieniu terminala przywracane są wartości początkowe z okna `Inputs`.
+**Uwaga:** Zamknięcie panelu przyciskiem `X` usuwa jedynie interfejs z wykresu; automat nadal działa w tle. Aby go wyłączyć należy kliknąć przycisk na dole panelu `AUTOMAT AKTYWNY`. Przycisk zmieni wtedy nazwe na `AUTOMAT WYLACZONY`
 
-Można wybrać BUY, SELL, oba kierunki albo żadnego. Stan bez kierunków utrzymuje automat bezczynny, bez wysyłania zleceń. Aktywny przycisk BUY jest niebieski, a aktywny SELL czerwony. W stopce panelu widoczna jest informacja: `© brzozanet. Używasz na własną odpowiedzialność`.
+## ⚠️ Ograniczenia i ryzyko
 
-Przed użyciem na rachunku rzeczywistym sprawdź na testerze lub koncie demo: nazwę symbolu, minimalny wolumen, krok ticka, wartość ticka, spread oraz ograniczenia Stops/Freeze Level konkretnego brokera.
+Przed użyciem na rachunku rzeczywistym **obowiązkowo** zapoznaj się uważnie z opisem automatu oraz sprawdź na koncie demo. Żadna strategia nie ma 100% skuteczności. Każda metoda analizowania rynku może generować zarówno trafne, jak i błędne przewidywania. Jako autor wskaźnika nie biorę żadnej odpowiedzialności za jakiekolwiek ewentualne straty finansowe wynikłe z jego używania. Użytkownik ponosi pełną odpowiedzialność za własne decyzje, zarządzanie ryzykiem i wszelkie działania na rynku.
