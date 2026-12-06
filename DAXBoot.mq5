@@ -388,11 +388,12 @@ bool CreatePanelEdit(const string suffix, const string text, int x, int y,
    return true;
 }
 
-void SetPanelButtonState(const string suffix, const string text, bool enabled)
+void SetPanelButtonState(const string suffix, const string text, bool enabled,
+                         color enabledColor = C'34,139,34')
 {
    string name = GetPanelObjectName(suffix);
    ObjectSetString(0, name, OBJPROP_TEXT, text);
-   ObjectSetInteger(0, name, OBJPROP_BGCOLOR, enabled ? C'34,139,34' : C'70,70,70');
+   ObjectSetInteger(0, name, OBJPROP_BGCOLOR, enabled ? enabledColor : C'70,70,70');
    ObjectSetInteger(0, name, OBJPROP_COLOR, enabled ? clrWhite : clrSilver);
    ObjectSetInteger(0, name, OBJPROP_STATE, false);
 }
@@ -404,10 +405,12 @@ void UpdateControlPanel()
                        g_automationEnabled);
    SetPanelButtonState("BTN_BUY",
                        g_allowBuy ? "BUY: WLACZONY" : "BUY: WYLACZONY",
-                       g_allowBuy);
+                       g_allowBuy,
+                       C'0,120,215');
    SetPanelButtonState("BTN_SELL",
                        g_allowSell ? "SELL: WLACZONY" : "SELL: WYLACZONY",
-                       g_allowSell);
+                       g_allowSell,
+                       C'204,45,45');
    SetPanelButtonState("BTN_SLTP",
                        g_useBrokerSlTp ? "SL / TP: WLACZONE" : "SL / TP: RECZNIE",
                        g_useBrokerSlTp);
@@ -419,8 +422,8 @@ void UpdateControlPanel()
                        g_checkSpread);
    SetPanelButtonState("BTN_PROFILE",
                        g_spreadProfile == SPREAD_PROFILE_DAX
-                          ? "PROFIL: DAX 1.0"
-                          : "PROFIL: NASDAQ 0.4",
+                         ? "SPREAD 1.0 (DAX)"
+                         : "SPREAD 0.4 (NASDAQ)",
                        true);
    SetPanelButtonState("BTN_RISK_MODE",
                        g_riskMode == RISK_BALANCE_PERCENT
@@ -513,7 +516,7 @@ bool CreateControlPanel()
    created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT AKTYWNY",
                                  24, 286, 322, 36);
    created &= CreatePanelLabel("FOOTER",
-                              "© brzozanet. Używasz na własną odpowiedzialność",
+                              "© brzoza.net. Używasz na własną odpowiedzialność",
                               24, 336, clrGray, 8);
    if(created)
    {
