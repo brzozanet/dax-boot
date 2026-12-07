@@ -2,7 +2,11 @@
 
 # 🚀 DAX Boot
 
-`DAX Boot` to automat dla MetaTrader 5 wspierający scalping podczas otwarć indeksów, domyślnie DAX. Dzięki konfigurowanej godzinie sesji może być używany także na innych rynkach, np. NASDAQ. Na podstawie pięciu ostatnich zamkniętych świec M1 wyznacza strefę, obserwuje tickowe wybicie i może uruchomić jedną pozycję BUY albo SELL.
+`DAX Boot` to automat dla MetaTrader 5 wspierający scalping podczas otwarć
+indeksów, domyślnie DAX. Dzięki konfigurowanej godzinie sesji może być używany
+także na innych rynkach, np. na NASDAQ. Na podstawie pięciu ostatnich
+zamkniętych świec M1 wyznacza strefę, obserwuje pierwsze tickowe wybicie i,
+jeżeli jego kierunek jest dozwolony, może uruchomić pozycję BUY albo SELL.
 
 ## 📥 Pobierz
 
@@ -10,86 +14,151 @@
 
 ## 🧭 Główna logika
 
-1. Godzina sesji jest interpretowana w czasie Warszawy z automatyczną zmianą CET/CEST.
-2. Dla startu `09:00` strefa obejmuje świece od `08:55` do `08:59`.
+1. Godzina sesji jest interpretowana w czasie Warszawy z automatyczną zmianą
+   CET/CEST.
+2. Dla startu `09:00` strefa obejmuje pięć świec M1 od `08:55` do `08:59`.
 3. BUY wymaga wybicia w górę przez `ASK`, a SELL wybicia w dół przez `BID`.
-4. SL znajduje się po przeciwnej stronie strefy, a TP o jedną pełną wysokość strefy od wybitej krawędzi.
-5. Automat uruchamia najwyżej jedną transakcję dziennie dla symbolu i Magic Number.
-6. Jeżeli automat zostanie uruchomiony po godzinie sesji, nie odtwarza opóźnionego sygnału dla bieżącego dnia.
-7. Handel jest domyślnie aktywny od poniedziałku do piątku.
+4. SL znajduje się po przeciwnej stronie strefy, a TP o jedną pełną wysokość
+   strefy od wybitej krawędzi.
+5. Automat uruchamia najwyżej jedną transakcję dla danej daty, godziny sesji,
+   symbolu i Magic Number. Zmiana godziny sesji tworzy nową, osobną sesję.
+6. Automat i sesję należy aktywować przed godziną startu. Jeżeli automat został
+   uruchomiony lub aktywowany później, pomija bieżącą sesję i nie odtwarza
+   wybicia na podstawie wcześniejszych ticków.
+7. Sesje są obsługiwane od poniedziałku do piątku.
+8. Pierwsze tickowe wyjście ze strefy rozstrzyga kierunek całej sesji, zanim
+   program sprawdzi, czy dany kierunek jest dozwolony.
+9. Jeżeli pierwszy kierunek jest wyłączony, sesja wygasa natychmiast. Powrót ceny
+   do strefy i późniejsze wybicie w stronę przeciwną nie otworzą pozycji.
 
 ## ↕️ Aktywne BUY / SELL
 
-Domyślnie automat uruchomi pozycję BUY lub SELL, zależnie od tego, w która stronę wyjdzie cena ze strefy na otwarciu sesji ⟶ przyciski `BUY: WLACZONY`, `SELL: WLACZONY`. Jeżeli z analizy technicznej przeprowadzonej samodzielnie przez użytkownika przed otwarciem sesji, wynika że powyżej lub poniżej strefy znajdują się blokady (np. strefy wybicia korekt lub strefy wolumenowe), użytkownik może wymusić brak uruchomienia pozycji w danym kierunku, nawet jeśli cena podąży w tym kierunku. Przykładowo: z analizy technicznej przeprowadzonej przez użytkownika wynika, że pod strefą znajdują się blokady które mogą zablokować ruch ceny - w tej sytuacji klikamy `SELL: WLACZONY` który zamieni się wtedy na `SELL: WYLACZONY` i pozycja w dół nie uruchomi się, nawet gdy cena pójdzie w tym kierunku.
+Przyciski `BUY: WLACZONY` i `SELL: WLACZONY` określają, czy dany kierunek
+może otworzyć pozycję po pierwszym wybiciu. Użytkownik może samodzielnie
+wyłączyć kierunek, jeżeli jego własna analiza wskazuje poziomy blokujące ruch
+ceny.
 
-## ‼️ Automat działa w tle, póki go nie wyłączysz!
+Przykład: wyłączenie SELL powoduje, że pierwsze wybicie dołu nie uruchomi
+pozycji sprzedażowej. To jednak nie pozostawia sesji w oczekiwaniu na BUY.
+Pierwsze wybicie zawsze rozstrzyga sesję.
 
-Pamiętaj, że automat działa cały czas w tle, nawet jeśli go ukryjesz przyciskiem `X`. Zamknięcie panelu przyciskiem `X` usuwa jedynie interfejs z wykresu. Aby go wyłączyć należy kliknąć przycisk na dole panelu `AUTOMAT AKTYWNY`. Przycisk zmieni wtedy nazwe na `AUTOMAT WYLACZONY`. W przeciwnym przypadku automat **zawsze** o zadanej godzinie będzie próbował uruchomić pozycję. Domyślnie narzędzie uruchamia się w opcji `AUTOMAT WYLACZONY`. Używając narzędzia przyjmujesz to do wiadomości!
+Wyłączenie kierunku nie oznacza, że automat pozostaje w oczekiwaniu na stronę
+przeciwną. Liczy się pierwszy tickowy kierunek wyjścia ze strefy:
+
+- pierwsze wybicie BUY przy wyłączonym BUY wygasza sesję,
+- pierwsze wybicie SELL przy wyłączonym SELL wygasza sesję,
+- późniejsze wybicie w przeciwną stronę nie uruchamia transakcji,
+- nowa sesja wymaga zmiany godziny startu albo kliknięcia `RESETUJ PANEL`.
+
+## ‼️ Automat może działać w tle
+
+Domyślnie narzędzie uruchamia się jako `AUTOMAT WYLACZONY`, aby zapobiec
+przypadkowej aktywacji. Po ręcznym włączeniu automat pozostaje aktywny, dopóki
+użytkownik go nie wyłączy.
+
+Przycisk `X` usuwa wyłącznie panel z wykresu — nie wyłącza automatu. Po
+zamknięciu panelu jego ponowne wyświetlenie wymaga ponownego dołączenia EA do
+wykresu. Włączenie lub wyłączenie handlu odbywa się przyciskiem
+`AUTOMAT AKTYWNY` / `AUTOMAT WYLACZONY`.
 
 ## 📊 Ryzyko i wolumen
 
-Użytkownik wybiera jedno z dwóch:
+Użytkownik wybiera jeden z dwóch trybów ryzyka:
 
 - procent salda aktywnego konta,
 - kwota w walucie rachunku.
 
-Wolumen jest liczony na podstawie rzeczywistej odległości ceny wejścia od przeciwnej granicy strefy z użyciem wartości ticka i kroku wolumenu symbolu. Zlecenie nie jest wysyłane, jeśli obliczony wolumen jest mniejszy od minimum brokera.
+Wolumen jest liczony na podstawie kwoty ryzyka, rzeczywistej odległości ceny
+wejścia od przeciwnej granicy strefy, wartości ticka i kroków wolumenu symbolu.
+Zlecenie nie jest wysyłane, jeżeli wyliczony wolumen jest mniejszy od minimum
+brokera.
 
 ## 🛡️ Brokerowe SL i TP
 
-Opcja `Ustaw brokerowe SL i TP` pozwala wybrać przed uruchomieniem:
+Opcja `SL / TP` pozwala wybrać przed otwarciem pozycji:
 
-- włączone: zlecenie otrzymuje SL i TP na wyliczonych poziomach,
-- wyłączone: pozycja nie otrzymuje brokerowego SL ani TP i musi być zamknięta ręcznie, to ustawienie jest całkowicie na ryzyko użytkownika.
+- włączone: zlecenie otrzymuje brokerowy SL i TP na wyliczonych poziomach,
+- ręcznie: pozycja nie otrzymuje brokerowego SL ani TP i musi zostać zamknięta
+  ręcznie; takie ustawienie działa całkowicie na ryzyko użytkownika.
 
-Wolumen jest nadal liczony względem technicznego poziomu SL strefy.
+Wolumen jest nadal obliczany względem technicznego poziomu SL strefy, także
+gdy wysyłanie brokerowego SL i TP jest wyłączone.
 
 ## 📈 Spread
 
-Wbudowane limity uruchamiane z panelu:
+Domyślny maksymalny spread wynosi `1.0`. Użytkownik może wpisać w panelu
+wartość odpowiednią dla używanego rynku i rachunku, np. `0.4` dla NASDAQ.
+Wartość jest interpretowana jako maksymalna różnica ceny `ASK - BID`,
+wyrażona w jednostkach notowania symbolu.
 
-- `SPREAD 1.0 (DAX)`,
-- `SPREAD 0.4 (NASDAQ)`.
+Konto typu RAW o niskim spreadzie, ale z dodatkową prowizją, może lepiej
+sprawdzać się przy takim zastosowaniu niż konto o szerokim spreadzie. Kontrola
+spreadu może zostać wyłączona. W przypadku blokady panel pokazuje aktualny
+spread i użyty limit.
 
-Wartości spread dotyczą konta typu RAW u brokera QuoMarkets. Konto typu RAW (z niskim spreadem, ale z prowizją w wyniku końcowym) jest dedykowane do scalpingu.
-
-Kontrola spreadu może być wyłączona. Limit jest mierzony na podstawie różnicy `ASK - BID` podzielonej przez `SYMBOL_POINT`.
-
-## ⚙️ Parametry główne
+## ⚙️ Parametry startowe
 
 - `Godzina startu sesji w czasie Warszawy`
 - `Minuta startu sesji w czasie Warszawy`
 - `Aktywuj BUY`
 - `Aktywuj SELL`
+- `Pokazuj strefę na wykresie`
 - `Tryb ryzyka`
 - `Ryzyko od salda konta (%)`
 - `Ryzyko jako kwota w walucie konta`
 - `Ustaw brokerowe SL i TP`
-- `Profil spreadu`
+- `Maksymalna odchyłka ceny`
+- `Maksymalny spread`
+- `Blokuj wejście przy zbyt dużym spreadzie`
 - `Magic Number`
 
 ## 🖥️ Panel na wykresie
 
 Po uruchomieniu Expert Advisora na wykresie pojawia się panel `DAX BOOT`.
 Automat startuje domyślnie ze statusem `AUTOMAT WYLACZONY`, aby zapobiec
-przypadkowemu otwarciu pozycji. Panel pozwala bez ponownego ładowania automatu:
+przypadkowemu otwarciu pozycji. Ustawienia panelu mają wpływ na bieżącą pracę
+EA bez ponownego jego ładowania. Panel pozwala:
 
 - włączyć lub wyłączyć pracę EA,
 - przełączać BUY i SELL,
 - zmienić oddzielnie godzinę i minuty sesji,
 - włączyć lub wyłączyć brokerowe SL/TP,
 - pokazać lub ukryć strefę,
-- włączyć kontrolę spreadu oraz przełączać `SPREAD 1.0 (DAX)` / `SPREAD 0.4 (NASDAQ)`,
+- włączyć kontrolę spreadu i wpisać własny limit,
 - przechodzić między ryzykiem procentowym a kwotowym,
 - edytować aktywną wartość ryzyka,
+- ponownie uzbroić sesję przyciskiem `RESETUJ PANEL`,
 - zamknąć panel przyciskiem `X`.
 
-Panel pokazuje aktualny stan automatu, w tym uzbrojenie przed startem, budowanie strefy, oczekiwanie na wybicie, weekend oraz pominiętą sesję. Zmiany panelu obowiązują natychmiast dla następnej transakcji. Po usunięciu EA z wykresu albo ponownym uruchomieniu terminala przywracane są wartości początkowe z okna `Inputs`.
+Panel pokazuje aktualny stan automatu, m.in. uzbrojenie przed startem, budowę
+strefy, oczekiwanie na wybicie, dzień bez handlu, pominiętą sesję oraz powody
+blokady zlecenia. Po wykonaniu transakcji status zawiera kierunek i wolumen,
+np. `TRANSAKCJA WYKONANA: SELL 0.31`.
+
+Zmiana godziny startu tworzy osobny identyfikator sesji i odświeża panel.
+Przycisk `RESETUJ PANEL` usuwa stan tej konkretnej sesji i aktywuje automat.
+Aby sesja mogła zostać uruchomiona ponownie, jej godzina musi przypadać
+w przyszłości; reset po godzinie startu nie odtwarza pominiętego wybicia.
+Otwarta pozycja z tym samym symbolem i Magic Number zawsze blokuje kolejne
+wejście.
+
+Ustawienia zmienione w panelu dotyczą bieżącego uruchomienia EA. Po ponownym
+dołączeniu EA do wykresu lub restarcie terminala przywracane są wartości
+początkowe z okna `Inputs`.
+
+Jeżeli pierwsze wybicie nastąpi w wyłączonym kierunku, panel wyświetli
+`SESJA WYGASLA: WYBICIE BUY WYLACZONE` albo odpowiedni komunikat dla SELL.
+Przeciwne wybicie nie będzie obsługiwane do czasu utworzenia nowej sesji przez
+zmianę godziny albo reset panelu.
 
 ## ⚠️ Ograniczenia i ryzyko
 
-Przed użyciem na rachunku rzeczywistym **obowiązkowo** zapoznaj się uważnie z opisem automatu oraz sprawdź na koncie demo.
+Przed użyciem na rachunku rzeczywistym **obowiązkowo** zapoznaj się uważnie
+z opisem automatu oraz sprawdź jego działanie na koncie demonstracyjnym.
 
-Żadna strategia nie ma 100% skuteczności. Każda metoda analizowania rynku może generować zarówno trafne, jak i błędne przewidywania.
+Żadna strategia nie gwarantuje skuteczności. Analiza rynku może prowadzić
+zarówno do trafnych, jak i do błędnych prognoz.
 
-Jako autor wskaźnika nie biorę żadnej odpowiedzialności za jakiekolwiek ewentualne straty finansowe wynikłe z jego używania. Użytkownik ponosi pełną odpowiedzialność za własne decyzje, zarządzanie ryzykiem i wszelkie działania na rynku.
+Autor nie ponosi odpowiedzialności za ewentualne straty finansowe wynikające
+z używania automatu. Użytkownik ponosi pełną odpowiedzialność za konfigurację,
+decyzje inwestycyjne, zarządzanie ryzykiem i działania na rynku.

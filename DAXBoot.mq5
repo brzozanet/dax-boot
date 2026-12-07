@@ -11,12 +11,6 @@ enum ERiskMode
    RISK_FIXED_AMOUNT = 1
 };
 
-enum ESpreadProfile
-{
-   SPREAD_PROFILE_DAX = 0,
-   SPREAD_PROFILE_NASDAQ = 1
-};
-
 input group "=== Sesja i sygnal ==="
 input int            inpSessionHour      = 9;                    // Godzina startu sesji w czasie Warszawy
 input int            inpSessionMinute    = 0;                    // Minuta startu sesji w czasie Warszawy
@@ -32,7 +26,7 @@ input double         inpRiskAmount       = 100.0;                // Ryzyko jako 
 input group "=== SL / TP i realizacja ==="
 input bool           inpUseBrokerSlTp    = true;                 // Ustaw brokerowe SL i TP
 input ulong          inpDeviationPoints  = 20;                   // Maksymalna odchyłka ceny (punkty brokera)
-input ESpreadProfile inpSpreadProfile    = SPREAD_PROFILE_DAX;    // Profil spreadu: DAX 1.0 / NASDAQ 0.4
+input double         inpSpreadLimit      = 1.0;                  // Maksymalny spread
 input bool           inpCheckSpread      = true;                 // Blokuj wejscie przy zbyt duzym spreadzie
 input ulong          inpMagicNumber      = 90500;                // Magic Number
 
@@ -54,17 +48,22 @@ int      g_sessionHour = 9;
 int      g_sessionMinute = 0;
 double   g_riskPercent = 1.0;
 double   g_riskAmount = 100.0;
+double   g_spreadLimit = 1.0;
+double   g_lastTradeLots = 0.0;
 bool     g_dayEligible = false;
 bool     g_zoneReady = false;
 bool     g_sessionTraded = false;
+bool     g_sessionExpired = false;
 bool     g_automationEnabled = false;
 bool     g_allowBuy = true;
 bool     g_allowSell = true;
 bool     g_showZone = true;
 bool     g_useBrokerSlTp = true;
 bool     g_checkSpread = true;
+string   g_runtimeStatus = "";
+string   g_lastTradeDirection = "";
+int      g_breakoutDirection = 0;
 ERiskMode      g_riskMode = RISK_BALANCE_PERCENT;
-ESpreadProfile g_spreadProfile = SPREAD_PROFILE_DAX;
 
 bool IsWarsawDaylightSaving(datetime utcTime)
 {
@@ -138,10 +137,12 @@ string NormalizeGlobalKeyPart(const string value)
 
 string BuildGlobalStateKey(const string dateKey)
 {
-   string key = StringFormat("DAX_BOOT_%I64d_%s_%s",
+   string key = StringFormat("DAX_BOOT_%I64d_%s_%02d%02d_%s",
                              (long)inpMagicNumber,
-                             NormalizeGlobalKeyPart(_Symbol),
-                             NormalizeGlobalKeyPart(dateKey));
+                             NormalizeGlobalKeyPart(dateKey),
+                             g_sessionHour,
+                             g_sessionMinute,
+                             NormalizeGlobalKeyPart(_Symbol));
    if(StringLen(key) > 60)
       key = StringSubstr(key, 0, 60);
    return key;
@@ -168,6 +169,25 @@ bool HasOwnPosition()
    return false;
 }
 
+bool LoadOwnPositionDetails()
+{
+   for(int index = PositionsTotal() - 1; index >= 0; --index)
+   {
+      string symbol = PositionGetSymbol(index);
+      if(symbol != _Symbol)
+         continue;
+      if((ulong)PositionGetInteger(POSITION_MAGIC) != inpMagicNumber)
+         continue;
+
+      ENUM_POSITION_TYPE positionType =
+         (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+      g_lastTradeDirection = positionType == POSITION_TYPE_BUY ? "BUY" : "SELL";
+      g_lastTradeLots = PositionGetDouble(POSITION_VOLUME);
+      return true;
+   }
+   return false;
+}
+
 void InitializeTradingDay()
 {
    datetime warsawNow = GetWarsawTime();
@@ -181,12 +201,33 @@ void InitializeTradingDay()
    g_sessionBrokerTime = ConvertWarsawWallTimeToBroker(g_sessionWarsawTime);
    g_zoneHigh = 0.0;
    g_zoneLow = 0.0;
+   g_runtimeStatus = "";
+   g_lastTradeDirection = "";
+   g_lastTradeLots = 0.0;
    g_zoneReady = false;
-   g_sessionTraded = HasOwnPosition() || GlobalVariableCheck(g_globalStateKey);
+   g_sessionExpired = false;
+   g_breakoutDirection = 0;
+   double savedState = GlobalVariableCheck(g_globalStateKey)
+                       ? GlobalVariableGet(g_globalStateKey)
+                       : 0.0;
+   g_sessionTraded = HasOwnPosition() || savedState == 1.0;
+   g_sessionExpired = savedState == 2.0 || savedState == 3.0;
+   if(g_sessionExpired)
+   {
+      bool expiredBuy = savedState == 2.0;
+      g_runtimeStatus = expiredBuy
+                        ? "SESJA WYGASLA: WYBICIE BUY WYLACZONE"
+                        : "SESJA WYGASLA: WYBICIE SELL WYLACZONE";
+   }
+   else if(savedState == 4.0 || savedState == 5.0)
+      g_breakoutDirection = savedState == 4.0 ? 1 : -1;
+   else if(g_sessionTraded)
+      LoadOwnPositionDetails();
    g_dayEligible = g_automationEnabled &&
                   (g_allowBuy || g_allowSell) &&
                   IsTradingDay(warsawNow) &&
                   !g_sessionTraded &&
+                  !g_sessionExpired &&
                   warsawNow < g_sessionWarsawTime;
 
    if(!g_automationEnabled ||
@@ -420,11 +461,6 @@ void UpdateControlPanel()
    SetPanelButtonState("BTN_SPREAD",
                        g_checkSpread ? "SPREAD: KONTROLA ON" : "SPREAD: KONTROLA OFF",
                        g_checkSpread);
-   SetPanelButtonState("BTN_PROFILE",
-                       g_spreadProfile == SPREAD_PROFILE_DAX
-                         ? "SPREAD 1.0 (DAX)"
-                         : "SPREAD 0.4 (NASDAQ)",
-                       true);
    SetPanelButtonState("BTN_RISK_MODE",
                        g_riskMode == RISK_BALANCE_PERCENT
                           ? "RYZYKO: % SALDA"
@@ -438,6 +474,8 @@ void UpdateControlPanel()
    double riskValue = g_riskMode == RISK_BALANCE_PERCENT ? g_riskPercent : g_riskAmount;
    ObjectSetString(0, GetPanelObjectName("EDIT_RISK"), OBJPROP_TEXT,
                    DoubleToString(riskValue, 2));
+   ObjectSetString(0, GetPanelObjectName("EDIT_SPREAD"), OBJPROP_TEXT,
+                   DoubleToString(g_spreadLimit, 2));
 
    string status = "OCZEKIWANIE NA SESJE";
    color statusColor = clrGold;
@@ -449,8 +487,17 @@ void UpdateControlPanel()
    }
    else if(g_sessionTraded)
    {
-      status = "TRANSAKCJA WYKONANA";
+      status = StringLen(g_lastTradeDirection) > 0 && g_lastTradeLots > 0.0
+               ? StringFormat("TRANSAKCJA WYKONANA: %s %s",
+                              g_lastTradeDirection,
+                              DoubleToString(g_lastTradeLots, GetLotDigits()))
+               : "TRANSAKCJA WYKONANA";
       statusColor = clrLimeGreen;
+   }
+   else if(g_sessionExpired)
+   {
+      status = g_runtimeStatus;
+      statusColor = clrOrangeRed;
    }
    else if(!g_automationEnabled)
    {
@@ -470,8 +517,10 @@ void UpdateControlPanel()
    }
    else if(g_zoneReady)
    {
-      status = "CZEKA NA WYBICIE";
-      statusColor = clrDodgerBlue;
+      status = StringLen(g_runtimeStatus) > 0
+               ? g_runtimeStatus
+               : "CZEKA NA WYBICIE";
+      statusColor = StringLen(g_runtimeStatus) > 0 ? clrOrange : clrDodgerBlue;
    }
    else if(g_dayEligible && warsawNow >= g_sessionWarsawTime)
    {
@@ -510,11 +559,13 @@ bool CreateControlPanel()
    created &= CreatePanelButton("BTN_SLTP", "SL / TP", 24, 156, 156, 32);
    created &= CreatePanelButton("BTN_ZONE", "STREFA", 190, 156, 156, 32);
    created &= CreatePanelButton("BTN_SPREAD", "SPREAD", 24, 198, 156, 32);
-   created &= CreatePanelButton("BTN_PROFILE", "PROFIL", 190, 198, 156, 32);
+   created &= CreatePanelEdit("EDIT_SPREAD", "1.00", 190, 198, 156, 32);
    created &= CreatePanelButton("BTN_RISK_MODE", "RYZYKO", 24, 240, 156, 32);
    created &= CreatePanelEdit("EDIT_RISK", "1.00", 190, 240, 156, 32);
    created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT WYLACZONY",
-                                 24, 286, 322, 36);
+                                 24, 286, 156, 36);
+   created &= CreatePanelButton("BTN_RESET", "RESETUJ PANEL",
+                                 190, 286, 156, 36);
    created &= CreatePanelLabel("FOOTER",
                               "© brzoza.net. Używasz na własną odpowiedzialność",
                               24, 336, clrGray, 8);
@@ -534,6 +585,29 @@ void RefreshTradingDay()
    g_sessionDateKey = "";
    InitializeTradingDay();
    UpdateControlPanel();
+}
+
+void ResetPanelSession()
+{
+   if(StringLen(g_globalStateKey) > 0 &&
+      GlobalVariableCheck(g_globalStateKey))
+      GlobalVariableDel(g_globalStateKey);
+
+   ObjectDelete(0, g_objectPrefix + "ZONE");
+   g_automationEnabled = true;
+   g_sessionTraded = false;
+   g_sessionExpired = false;
+   g_breakoutDirection = 0;
+   g_runtimeStatus = "";
+   g_lastTradeDirection = "";
+   g_lastTradeLots = 0.0;
+   g_zoneReady = false;
+   RefreshTradingDay();
+
+   if(HasOwnPosition())
+      Print("DAX Boot: panel zresetowany, ale otwarta pozycja blokuje kolejne wejscie.");
+   else
+      Print("DAX Boot: panel zresetowany i automat uzbrojony dla biezacej godziny sesji.");
 }
 
 bool IsNumericText(const string value)
@@ -589,6 +663,18 @@ bool ApplyRiskValue(const string value)
       g_riskPercent = riskValue;
    else
       g_riskAmount = riskValue;
+   return true;
+}
+
+bool ApplySpreadValue(const string value)
+{
+   string normalized = value;
+   StringReplace(normalized, ",", ".");
+   double spreadValue = StringToDouble(normalized);
+   if(spreadValue <= 0.0)
+      return false;
+
+   g_spreadLimit = spreadValue;
    return true;
 }
 
@@ -679,26 +765,29 @@ double CalculateLots(double stopDistance)
 
 double GetAllowedSpreadPoints()
 {
-   return g_spreadProfile == SPREAD_PROFILE_DAX ? 1.0 : 0.4;
+   return g_spreadLimit;
 }
 
 bool SpreadIsAllowed(const MqlTick &tick)
 {
-   double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
-   if(!g_checkSpread || point <= 0.0)
+   if(!g_checkSpread)
       return true;
 
-   double spreadPoints = (tick.ask - tick.bid) / point;
-   if(spreadPoints <= GetAllowedSpreadPoints() + EPSILON)
+   double currentSpread = tick.ask - tick.bid;
+   double allowedSpread = GetAllowedSpreadPoints();
+   if(currentSpread <= allowedSpread + EPSILON)
       return true;
 
    datetime now = TimeCurrent();
+   g_runtimeStatus = StringFormat("SPREAD %.2f > LIMIT %.2f",
+                                 currentSpread, allowedSpread);
    if(now - g_lastDiagnosticTime >= 10)
    {
-      PrintFormat("DAX Boot: sygnal oczekuje na spadek spreadu. Aktualny=%s pkt, limit=%s pkt.",
-                  DoubleToString(spreadPoints, 2),
-                  DoubleToString(GetAllowedSpreadPoints(), 1));
+      PrintFormat("DAX Boot: sygnal oczekuje na spadek spreadu. Aktualny=%s, limit=%s.",
+                  DoubleToString(currentSpread, _Digits),
+                  DoubleToString(allowedSpread, 2));
       g_lastDiagnosticTime = now;
+      UpdateControlPanel();
    }
    return false;
 }
@@ -727,9 +816,14 @@ bool ValidateBrokerDistance(bool isBuy, double entryPrice, double stopPrice, dou
    return true;
 }
 
-void MarkSessionAsTraded()
+void MarkSessionAsTraded(const bool isBuy, const double lots)
 {
    g_sessionTraded = true;
+   if(lots > 0.0)
+   {
+      g_lastTradeDirection = isBuy ? "BUY" : "SELL";
+      g_lastTradeLots = lots;
+   }
    if(!GlobalVariableCheck(g_globalStateKey))
       GlobalVariableSet(g_globalStateKey, 1.0);
 }
@@ -740,6 +834,19 @@ bool IsSuccessfulTrade()
    return resultCode == TRADE_RETCODE_DONE ||
           resultCode == TRADE_RETCODE_DONE_PARTIAL ||
           resultCode == TRADE_RETCODE_PLACED;
+}
+
+void ExpireSessionForDisabledBreakout(const bool isBuy)
+{
+   g_sessionExpired = true;
+   g_dayEligible = false;
+   g_runtimeStatus = isBuy
+                     ? "SESJA WYGASLA: WYBICIE BUY WYLACZONE"
+                     : "SESJA WYGASLA: WYBICIE SELL WYLACZONE";
+   GlobalVariableSet(g_globalStateKey, isBuy ? 2.0 : 3.0);
+   PrintFormat("DAX Boot: %s. Przeciwne wybicie nie zostanie zrealizowane.",
+               g_runtimeStatus);
+   UpdateControlPanel();
 }
 
 bool ExecuteTrade(bool isBuy, const MqlTick &tick)
@@ -759,20 +866,28 @@ bool ExecuteTrade(bool isBuy, const MqlTick &tick)
       (isBuy && targetPrice <= entryPrice) ||
       (!isBuy && targetPrice >= entryPrice))
    {
+      g_runtimeStatus = "NIEPRAWIDLOWE POZIOMY SL / TP";
       Print("DAX Boot: cena wejscia pozostawia nieprawidlowe poziomy SL lub TP.");
+      UpdateControlPanel();
       return false;
    }
 
    double lots = CalculateLots(stopDistance);
    if(lots <= 0.0)
+   {
+      g_runtimeStatus = "WOLUMEN PONIZEJ MINIMUM";
+      UpdateControlPanel();
       return false;
+   }
 
    double brokerStopPrice = g_useBrokerSlTp ? stopPrice : 0.0;
    double brokerTargetPrice = g_useBrokerSlTp ? targetPrice : 0.0;
    if(g_useBrokerSlTp &&
       !ValidateBrokerDistance(isBuy, entryPrice, stopPrice, targetPrice))
    {
+      g_runtimeStatus = "ZA MALA ODLEGLOSC SL / TP";
       PrintFormat("DAX Boot: odleglosc SL/TP nie spelnia wymagan Stops Level / Freeze Level.");
+      UpdateControlPanel();
       return false;
    }
 
@@ -781,15 +896,18 @@ bool ExecuteTrade(bool isBuy, const MqlTick &tick)
                         : g_trade.Sell(lots, _Symbol, 0.0, brokerStopPrice, brokerTargetPrice, "DAX Boot SELL");
    if(!orderAccepted || !IsSuccessfulTrade())
    {
+      g_runtimeStatus = StringFormat("ZLECENIE ODRZUCONE: %u",
+                                    g_trade.ResultRetcode());
       PrintFormat("DAX Boot: zlecenie %s odrzucone. Retcode=%u (%s). Ostatni kod MQL=%d.",
                   isBuy ? "BUY" : "SELL",
                   g_trade.ResultRetcode(),
                   g_trade.ResultRetcodeDescription(),
                   GetLastError());
+      UpdateControlPanel();
       return false;
    }
 
-   MarkSessionAsTraded();
+   MarkSessionAsTraded(isBuy, lots);
    PrintFormat("DAX Boot: otwarto %s %.2f lot. Cena=%s, SL=%s, TP=%s.",
                isBuy ? "BUY" : "SELL",
                lots,
@@ -810,10 +928,17 @@ void ProcessBreakout()
       return;
    }
 
-   bool buyBreakout = g_allowBuy && tick.ask > g_zoneHigh;
-   bool sellBreakout = g_allowSell && tick.bid < g_zoneLow;
+   bool buyBreakout = tick.ask > g_zoneHigh;
+   bool sellBreakout = tick.bid < g_zoneLow;
    if(!buyBreakout && !sellBreakout)
+   {
+      if(StringLen(g_runtimeStatus) > 0)
+      {
+         g_runtimeStatus = "";
+         UpdateControlPanel();
+      }
       return;
+   }
 
    if(buyBreakout && sellBreakout)
    {
@@ -823,6 +948,29 @@ void ProcessBreakout()
          Print("DAX Boot: spread przecina cala strefe; sygnal jest niejednoznaczny.");
          g_lastDiagnosticTime = now;
       }
+      return;
+   }
+
+   int breakoutDirection = buyBreakout ? 1 : -1;
+   if(g_breakoutDirection == 0)
+   {
+      g_breakoutDirection = breakoutDirection;
+      GlobalVariableSet(g_globalStateKey, breakoutDirection > 0 ? 4.0 : 5.0);
+   }
+
+   if(g_breakoutDirection != breakoutDirection)
+   {
+      g_runtimeStatus = g_breakoutDirection > 0
+                        ? "PIERWSZE WYBICIE BUY - SELL ZABLOKOWANY"
+                        : "PIERWSZE WYBICIE SELL - BUY ZABLOKOWANY";
+      UpdateControlPanel();
+      return;
+   }
+
+   if((breakoutDirection > 0 && !g_allowBuy) ||
+      (breakoutDirection < 0 && !g_allowSell))
+   {
+      ExpireSessionForDisabledBreakout(breakoutDirection > 0);
       return;
    }
 
@@ -836,19 +984,24 @@ void ProcessBreakout()
       !TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) ||
       !MQLInfoInteger(MQL_TRADE_ALLOWED))
    {
+      g_runtimeStatus = "HANDEL ZABLOKOWANY W MT5";
       Print("DAX Boot: handel jest aktualnie zablokowany przez terminal, broker albo pozwolenia programu.");
+      UpdateControlPanel();
       return;
    }
 
    if(HasOwnPosition())
    {
-      MarkSessionAsTraded();
+      LoadOwnPositionDetails();
+      MarkSessionAsTraded(
+         g_lastTradeDirection == "BUY",
+         g_lastTradeLots);
       UpdateControlPanel();
       return;
    }
 
    g_lastOrderAttemptTime = TimeCurrent();
-   if(ExecuteTrade(buyBreakout, tick))
+   if(ExecuteTrade(breakoutDirection > 0, tick))
       UpdateControlPanel();
 }
 
@@ -863,7 +1016,7 @@ int OnInit()
    g_riskPercent = inpRiskPercent;
    g_riskAmount = inpRiskAmount;
    g_useBrokerSlTp = inpUseBrokerSlTp;
-   g_spreadProfile = inpSpreadProfile;
+   g_spreadLimit = inpSpreadLimit;
    g_checkSpread = inpCheckSpread;
 
    if(g_sessionHour < 0 || g_sessionHour > 23 ||
@@ -876,6 +1029,12 @@ int OnInit()
    if(!ValidateLotInputs())
       return INIT_PARAMETERS_INCORRECT;
 
+   if(g_spreadLimit <= 0.0)
+   {
+      Print("DAX Boot: limit spreadu musi byc wiekszy od zera.");
+      return INIT_PARAMETERS_INCORRECT;
+   }
+
    if(!g_allowBuy && !g_allowSell)
       Print("DAX Boot: oba kierunki sa wylaczone; automat pozostaje bezczynny do zmiany ustawien.");
 
@@ -887,10 +1046,9 @@ int OnInit()
    if(!CreateControlPanel())
       Print("DAX Boot: panel konfiguracyjny nie zostal utworzony w calosci.");
 
-   PrintFormat("DAX Boot: uruchomiony na %s. Profil spreadu: %s (limit %s pkt).",
+   PrintFormat("DAX Boot: uruchomiony na %s. Limit spreadu: %s.",
                _Symbol,
-               g_spreadProfile == SPREAD_PROFILE_DAX ? "DAX" : "NASDAQ",
-               DoubleToString(GetAllowedSpreadPoints(), 1));
+               DoubleToString(GetAllowedSpreadPoints(), 2));
    return INIT_SUCCEEDED;
 }
 
@@ -940,6 +1098,10 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
          ObjectsDeleteAll(0, g_objectPrefix + "PANEL_");
          ChartRedraw(0);
       }
+      else if(sparam == GetPanelObjectName("BTN_RESET"))
+      {
+         ResetPanelSession();
+      }
       else if(sparam == GetPanelObjectName("BTN_BUY"))
       {
          g_allowBuy = !g_allowBuy;
@@ -968,13 +1130,6 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
       else if(sparam == GetPanelObjectName("BTN_SPREAD"))
       {
          g_checkSpread = !g_checkSpread;
-         UpdateControlPanel();
-      }
-      else if(sparam == GetPanelObjectName("BTN_PROFILE"))
-      {
-         g_spreadProfile = g_spreadProfile == SPREAD_PROFILE_DAX
-                           ? SPREAD_PROFILE_NASDAQ
-                           : SPREAD_PROFILE_DAX;
          UpdateControlPanel();
       }
       else if(sparam == GetPanelObjectName("BTN_RISK_MODE"))
@@ -1007,6 +1162,12 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
    {
       if(!ApplyRiskValue(enteredValue))
          Print("DAX Boot: wartosc ryzyka musi byc wieksza od zera.");
+      UpdateControlPanel();
+   }
+   else if(sparam == GetPanelObjectName("EDIT_SPREAD"))
+   {
+      if(!ApplySpreadValue(enteredValue))
+         Print("DAX Boot: limit spreadu musi byc wiekszy od zera.");
       UpdateControlPanel();
    }
 }
