@@ -5,6 +5,11 @@
 
 #include <Trade\Trade.mqh>
 
+#import "shell32.dll"
+int ShellExecuteW(int window, string operation, string file, string parameters,
+                  string directory, int showCommand);
+#import
+
 enum ERiskMode
 {
    RISK_BALANCE_PERCENT = 0,
@@ -542,7 +547,7 @@ void UpdateControlPanel()
 bool CreateControlPanel()
 {
    bool created = true;
-   created &= CreatePanelRectangle("BG", 12, 18, 350, 350);
+   created &= CreatePanelRectangle("BG", 12, 18, 350, 368);
    created &= CreatePanelLabel("TITLE", "DAX BOOT - PANEL KONFIGURACYJNY",
                               24, 30, clrWhite, 11);
    created &= CreatePanelButton("BTN_CLOSE", "X", 326, 25, 24, 24);
@@ -566,15 +571,20 @@ bool CreateControlPanel()
                                  24, 286, 156, 36);
    created &= CreatePanelButton("BTN_RESET", "RESETUJ PANEL",
                                  190, 286, 156, 36);
+   created &= CreatePanelLabel("FOOTER_LINK",
+                              "❤️ Podoba Ci się? Postaw mi kawę",
+                              24, 334, clrDeepSkyBlue, 8);
    created &= CreatePanelLabel("FOOTER",
                               "© brzoza.net. Używasz na własną odpowiedzialność",
-                              24, 336, clrGray, 8);
+                              24, 351, clrGray, 8);
    if(created)
    {
       string closeName = GetPanelObjectName("BTN_CLOSE");
       ObjectSetInteger(0, closeName, OBJPROP_BGCOLOR, C'100,35,35');
       ObjectSetInteger(0, closeName, OBJPROP_COLOR, clrWhite);
       ObjectSetInteger(0, closeName, OBJPROP_BORDER_COLOR, C'150,55,55');
+      ObjectSetInteger(0, GetPanelObjectName("FOOTER_LINK"),
+                       OBJPROP_SELECTABLE, true);
       UpdateControlPanel();
    }
    return created;
@@ -1097,6 +1107,11 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
       {
          ObjectsDeleteAll(0, g_objectPrefix + "PANEL_");
          ChartRedraw(0);
+      }
+      else if(sparam == GetPanelObjectName("FOOTER_LINK"))
+      {
+         if(ShellExecuteW(0, "open", "https://buycoffee.to/brzozanet", "", "", 1) <= 32)
+            Print("DAX Boot: nie udalo sie otworzyc strony wsparcia.");
       }
       else if(sparam == GetPanelObjectName("BTN_RESET"))
       {

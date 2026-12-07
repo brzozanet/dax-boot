@@ -23,6 +23,9 @@ Wsparcie jest dobrowolne, ale docenia mój trud przy rozwoju aplikacji i daje mo
 
 [Pobierz DAXBoot.ex5](download/DAXBoot.ex5)
 
+Aby automat działał poprawnie, w ustawieniach MetaTrader 5: `Opcje` → `Strategie` należy zaznaczyć zgodnie z poniższym obrazem:
+![Settings](https://raw.githubusercontent.com/brzozanet/dax-boot/refs/heads/main/assets/screen-settings-01.jpg)
+
 ## 🧭 Główna logika
 
 1. Godzina sesji jest interpretowana w czasie Warszawy z automatyczną zmianą CET/CEST.
@@ -106,7 +109,12 @@ Po uruchomieniu DAX BOOT na wykresie pojawia się panel `DAX BOOT`. Automat star
 - przechodzić między ryzykiem procentowym a kwotowym,
 - edytować aktywną wartość ryzyka,
 - ponownie uzbroić sesję przyciskiem `RESETUJ PANEL`,
+- otworzyć stronę wsparcia przez tekst `❤️ Podoba Ci się? Postaw mi kawę`,
 - zamknąć panel przyciskiem `X`.
+
+Klikalny link wsparcia otwiera `https://buycoffee.to/brzozanet`. Aby
+MetaTrader 5 mógł uruchomić przeglądarkę, w opcjach przypisania EA należy
+włączyć zezwolenie na import DLL.
 
 Panel pokazuje aktualny stan automatu, m.in. uzbrojenie przed startem, budowę strefy, oczekiwanie na wybicie, dzień bez handlu, pominiętą sesję oraz powody blokady zlecenia. Po wykonaniu transakcji status zawiera kierunek i wolumen, np. `TRANSAKCJA WYKONANA: SELL 0.31`.
 
