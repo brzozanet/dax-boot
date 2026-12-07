@@ -21,11 +21,17 @@ Wsparcie jest dobrowolne, ale docenia mój trud przy rozwoju aplikacji i daje mo
 
 ## 📥 Pobierz
 
-**[Pobierz DAX Boot](download/DAXBoot.ex5)** Aby pobrać plik, po kliknięciu w link, wybierz opcję `View raw`.
+**[Pobierz DAX Boot](download/DAXBoot.ex5)**
+
+Aby pobrać plik, po kliknięciu w powyższy link, wybierz opcję `View raw`.
 
 Aby automat działał poprawnie, w ustawieniach MetaTrader 5: `Opcje` → `Strategie` należy zaznaczyć zgodnie z poniższym obrazem:
 
-![Settings](https://raw.githubusercontent.com/brzozanet/dax-boot/refs/heads/main/assets/screen-settings-01.jpg)
+![Settings #1](https://raw.githubusercontent.com/brzozanet/dax-boot/refs/heads/main/assets/screen-settings-01.jpg)
+
+Ewentualnie, już podczas instalacji program sam zapyta o zgodę na import DLL:
+
+![Settings #2](https://raw.githubusercontent.com/brzozanet/dax-boot/refs/heads/main/assets/screen-settings-02.jpg)
 
 ## 🧭 Główna logika
 
