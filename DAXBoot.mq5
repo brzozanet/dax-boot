@@ -572,7 +572,7 @@ bool CreateControlPanel()
    created &= CreatePanelButton("BTN_RESET", "RESETUJ PANEL",
                                  190, 286, 156, 36);
    created &= CreatePanelLabel("FOOTER_LINK",
-                              "❤️ Podoba Ci się? Postaw mi kawę",
+                              "❤️ Podoba Ci się? Zarabiasz dzieki DAX BOOT? Postaw mi kawę",
                               24, 334, clrDeepSkyBlue, 8);
    created &= CreatePanelLabel("FOOTER",
                               "© brzoza.net. Używasz na własną odpowiedzialność",
