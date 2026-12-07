@@ -11,6 +11,10 @@
 
 Nazwa `DAX Boot` nieprzypadkowa, nawiązuje do kultowego niemieckiego (nomen omen) filmu "Das Boot" 😀
 
+## ☕️🤎 Podoba Ci się? Zarobiłeś/aś pieniądze dzięki DAX BOOT?
+
+Możesz [postawić mi kawę](https://buycoffee.to/brzozanet). Wsparcie jest dobrowolne, ale docenia mój trud przy rozwoju aplikacji i daje motywację do dalszych działań.
+
 ## 📥 Pobierz
 
 [Pobierz DAXBoot.ex5](download/DAXBoot.ex5)
