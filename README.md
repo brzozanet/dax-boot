@@ -21,7 +21,7 @@ Wsparcie jest dobrowolne, ale docenia mój trud przy rozwoju aplikacji i daje mo
 
 ## 📥 Pobierz
 
-[Pobierz DAXBoot.ex5](download/DAXBoot.ex5)
+**[Pobierz DAX Boot](download/DAXBoot.ex5)**
 
 Aby automat działał poprawnie, w ustawieniach MetaTrader 5: `Opcje` → `Strategie` należy zaznaczyć zgodnie z poniższym obrazem:
 
