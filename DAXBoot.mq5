@@ -547,7 +547,7 @@ void UpdateControlPanel()
 bool CreateControlPanel()
 {
    bool created = true;
-   created &= CreatePanelRectangle("BG", 12, 18, 350, 368);
+   created &= CreatePanelRectangle("BG", 12, 18, 350, 406);
    created &= CreatePanelLabel("TITLE", "DAX BOOT - PANEL KONFIGURACYJNY",
                               24, 30, clrWhite, 11);
    created &= CreatePanelButton("BTN_CLOSE", "X", 326, 25, 24, 24);
@@ -571,20 +571,26 @@ bool CreateControlPanel()
                                  24, 286, 156, 36);
    created &= CreatePanelButton("BTN_RESET", "RESETUJ PANEL",
                                  190, 286, 156, 36);
-   created &= CreatePanelLabel("FOOTER_LINK",
-                              "❤️ Podoba Ci się? Zarabiasz dzieki DAX BOOT? Postaw mi kawę",
+   created &= CreatePanelLabel("FOOTER_TEXT",
+                              "❤️ Podoba Ci sie? Zarabiasz dzieki DAX BOOT?",
                               24, 334, clrDeepSkyBlue, 8);
+   created &= CreatePanelButton("BTN_COFFEE", "POSTAW MI KAWE",
+                                 24, 352, 322, 28);
    created &= CreatePanelLabel("FOOTER",
-                              "© brzoza.net. Używasz na własną odpowiedzialność",
-                              24, 351, clrGray, 8);
+                              "© brzoza.net. Uzywasz na wlasna odpowiedzialnosc",
+                              24, 392, clrGray, 8);
    if(created)
    {
       string closeName = GetPanelObjectName("BTN_CLOSE");
       ObjectSetInteger(0, closeName, OBJPROP_BGCOLOR, C'100,35,35');
       ObjectSetInteger(0, closeName, OBJPROP_COLOR, clrWhite);
       ObjectSetInteger(0, closeName, OBJPROP_BORDER_COLOR, C'150,55,55');
-      ObjectSetInteger(0, GetPanelObjectName("FOOTER_LINK"),
+      ObjectSetInteger(0, GetPanelObjectName("FOOTER_TEXT"),
                        OBJPROP_SELECTABLE, true);
+      string coffeeName = GetPanelObjectName("BTN_COFFEE");
+      ObjectSetInteger(0, coffeeName, OBJPROP_BGCOLOR, C'0,120,215');
+      ObjectSetInteger(0, coffeeName, OBJPROP_COLOR, clrWhite);
+      ObjectSetInteger(0, coffeeName, OBJPROP_BORDER_COLOR, C'0,95,175');
       UpdateControlPanel();
    }
    return created;
@@ -1108,8 +1114,11 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
          ObjectsDeleteAll(0, g_objectPrefix + "PANEL_");
          ChartRedraw(0);
       }
-      else if(sparam == GetPanelObjectName("FOOTER_LINK"))
+      else if(sparam == GetPanelObjectName("FOOTER_TEXT") ||
+              sparam == GetPanelObjectName("BTN_COFFEE"))
       {
+         if(sparam == GetPanelObjectName("BTN_COFFEE"))
+            ObjectSetInteger(0, sparam, OBJPROP_STATE, false);
          if(ShellExecuteW(0, "open", "https://buycoffee.to/brzozanet", "", "", 1) <= 32)
             Print("DAX Boot: nie udalo sie otworzyc strony wsparcia.");
       }

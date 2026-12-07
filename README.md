@@ -117,7 +117,7 @@ Po uruchomieniu DAX BOOT na wykresie pojawia się panel `DAX BOOT`. Automat star
 - przechodzić między ryzykiem procentowym a kwotowym,
 - edytować aktywną wartość ryzyka,
 - ponownie uzbroić sesję przyciskiem `RESETUJ PANEL`,
-- otworzyć stronę wsparcia przez tekst `❤️ Podoba Ci się? Postaw mi kawę`,
+- otworzyć stronę wsparcia przyciskiem `POSTAW MI KAWĘ`,
 - zamknąć panel przyciskiem `X`.
 
 Klikalny link wsparcia otwiera `https://buycoffee.to/brzozanet`. Aby
