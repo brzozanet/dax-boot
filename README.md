@@ -2,27 +2,18 @@
 
 # 🚀 DAX Boot
 
-`DAX Boot` to automat dla MetaTrader 5 wspierający scalping podczas otwarć indeksów, domyślnie DAX. Dzięki konfigurowanej godzinie sesji może być używany także na innych rynkach, np. na NASDAQ. Na podstawie pięciu ostatnich zamkniętych świec M1 wyznacza strefę, obserwuje pierwsze tickowe wybicie i - jeżeli jego kierunek jest dozwolony - może uruchomić pozycję BUY albo SELL.
+Automat dla MetaTrader 5 przeznaczony do handlu przy otwarciu sesji indeksów, domyślnie DAX. Konfigurowalna godzina umożliwia użycie także na innych rynkach, np. NASDAQ. Automat wyznacza strefę z pięciu ostatnich zamkniętych świec M1, obserwuje
+pierwsze tickowe wybicie i otwiera pozycję w dozwolonym kierunku.
 
-`DAX Boot` rozwiązuje problemy związane z otwieraniem pozycji podczas otwarć sesji indeksów giełdowych (np. DAX lub NADSAQ):
+Automet rozwiązuje problemy związane z otwieraniem pozycji podczas otwarć sesji indeksów giełdowych (np. DAX lub NADSAQ):
 
-- Pozycja otwierana jest natychmiast po pierwszym tickowym wyjściu ze strefy, dzieki czemu możemy złapać cały potencjalny ruch do TP. Ręczne otwieranie pozycji przy błyskawicznym wyskoku ceny często powoduje, że tracimy większość ruchu (lub nawet cały ruch przy niskiej strefie).
-- Automat błyskawicznie, bezbłędnie i bez emocji otwiera pozycję zgodnie z automatyczną analizą strefy. Użytkownik może wymusić zagranie tylko w jednym wybranym kierunku: można wybrać tylko BUY (jeśli jest potencjał na wzrosty), tylko SELL (jeśli jest potencjał na spadki) lub obydwie (jeśli nie ma bliskich blokad i ruch jest możliwy w obydwie strony). Równie automatycznie i bez emocji pozycja jest zamykana z zyskiem (przy dojściu do TP) lub ze stratą (przy dojściu do SL). Automatyczne TP/SL można wyłączyć, w takiej sytuacji użytkownik musi samodzielnie zamknąć pozycję w ustalonym przez siebie miejscu.
-- Wielkość wolumenu pozycji (Lot) jest dobierana automatycznie, w oparciu o ustalony procent ryzyka (domyślnie 1%) lub wartość w walucie konta (domyślnie 100). Automat w lot oblicza Lot 😀 w oparciu o wysokość aktualnej strefy, tak aby nie przekroczyć ustalonego ryzyka. Rozwiązuje to problem grania "na oko", gdyż nawet ręczne ustawianie takiego samego Lot (np. 0.5) daje zupełnie inne kwotowania TP/SL, ponieważ jest to zależne od wysokości strefy danego dnia.
+- Pozycja otwierana jest natychmiast po pierwszym wyjściu knotem ze strefy, dzieki czemu możemy złapać cały potencjalny ruch do TP. Ręczne otwieranie pozycji przy błyskawicznym wyskoku ceny często powoduje, że tracimy większość nawet cały ruch.
+- Automat otwiera pozycję zgodnie z automatyczną analizą strefy. Użytkownik może wymusić zagranie tylko w jednym wybranym kierunku: można wybrać tylko BUY (jeśli jest potencjał na wzrosty), tylko SELL (jeśli jest potencjał na spadki) lub obydwie (jeśli nie ma bliskich blokad i ruch jest możliwy w obydwie strony). Pozycja jest zamykana automatycznie z zyskiem (TP na wysokości jednokrotności wysokości strefy) lub ze stratą (SL na przeciwnegłej do wybicia granicy strefy). RR wynosi 1:1. Automatyczne TP/SL można wyłączyć, w takiej sytuacji użytkownik musi samodzielnie zamknąć pozycję w ustalonym przez siebie miejscu.
+- Wielkość wolumenu pozycji (Lot) jest dobierana automatycznie, w oparciu o ustalony procent ryzyka (domyślnie 1%) lub wartość w walucie konta (domyślnie 100). Automat oblicza Lot w oparciu o wysokość aktualnej strefy, tak aby nie przekroczyć ustalonego ryzyka.
 
-Nazwa `DAX Boot` nieprzypadkowa, nawiązuje do kultowego niemieckiego (nomen omen) filmu "Das Boot" 😀
+## 📥 Pobranie
 
-## ☕️🤎 Podoba Ci się?
-
-**Zarobiłeś/aś pieniądze dzięki DAX BOOT?**
-
-**Możesz [postawić mi kawę](https://buycoffee.to/brzozanet).**
-
-Wsparcie jest dobrowolne, ale docenia mój trud przy rozwoju aplikacji i daje motywację do dalszych działań.
-
-## 📥 Pobierz
-
-**[Pobierz DAX Boot](download/DAXBoot.ex5)**
+**[Pobierz DAXBoot.ex5](download/DAXBoot.ex5)**
 
 Aby pobrać plik, po kliknięciu w powyższy link, wybierz opcję `View raw`.
 
@@ -34,108 +25,83 @@ Ewentualnie, już podczas instalacji program sam zapyta o zgodę na import DLL:
 
 ![Settings #2](https://raw.githubusercontent.com/brzozanet/dax-boot/refs/heads/main/assets/screen-settings-02.jpg)
 
-## 🧭 Główna logika
+## 🧭 Zasada działania
 
-1. Godzina sesji jest interpretowana w czasie Warszawy z automatyczną zmianą CET/CEST.
-2. Dla startu `09:00` strefa obejmuje pięć świec M1 od `08:55` do `08:59`.
-3. BUY wymaga wybicia w górę przez `ASK`, a SELL wybicia w dół przez `BID`.
-4. SL znajduje się po przeciwnej stronie strefy, a TP o jedną pełną wysokość strefy od wybitej krawędzi. RR 1:1
-5. Automat uruchamia najwyżej jedną transakcję dla danej daty, godziny sesji, symbolu i Magic Number. Zmiana godziny sesji tworzy nową, osobną sesję.
-6. Automat i sesję należy aktywować przed godziną startu. Jeżeli automat został uruchomiony lub aktywowany później, pomija bieżącą sesję i nie odtwarza wybicia na podstawie wcześniejszych ticków.
-7. Sesje są obsługiwane od poniedziałku do piątku.
-8. Pierwsze tickowe wyjście ze strefy rozstrzyga kierunek całej sesji, zanim program sprawdzi, czy dany kierunek jest dozwolony.
-9. Jeżeli pierwszy kierunek jest wyłączony, sesja wygasa natychmiast. Powrót ceny do strefy i późniejsze wybicie w stronę przeciwną nie otworzą pozycji.
+1. Godzina startu używa czasu Warszawy z automatyczną zmianą CET/CEST.
+2. Dla startu `09:00` strefa obejmuje świece M1 od `08:55` do `08:59`.
+3. BUY wymaga wybicia przez `ASK`, a SELL przez `BID`.
+4. Pierwsze tickowe wybicie rozstrzyga kierunek całej sesji.
+5. Wybicie w wyłączonym kierunku wygasza sesję. Powrót ceny i późniejsze wybicie przeciwne nie otworzą pozycji.
+6. SL znajduje się po przeciwnej stronie strefy, a TP o jedną wysokość strefy od wybitej krawędzi (RR 1:1).
+7. Automat otwiera najwyżej jedną pozycję dla danej daty, godziny, symbolu i Magic Number.
+8. Sesja musi zostać aktywowana przed godziną startu; pominiętego wybicia automat nie odtwarza.
+9. Handel działa od poniedziałku do piątku.
 
-## ↕️ Aktywne BUY / SELL
-
-Przyciski `BUY: WLACZONY` i `SELL: WLACZONY` określają, czy dany kierunek może otworzyć pozycję po pierwszym wybiciu. Użytkownik może samodzielnie wyłączyć kierunek, jeżeli jego własna analiza wskazuje poziomy blokujące ruch ceny w danym kierunku. Przykład: wyłączenie SELL powoduje, że pierwsze wybicie dołu nie uruchomi pozycji sprzedażowej.
-
-Wyłączenie kierunku nie oznacza, że automat pozostaje w oczekiwaniu na stronę przeciwną. Liczy się pierwszy tickowy kierunek wyjścia ze strefy:
-
-- pierwsze wybicie BUY przy wyłączonym BUY wygasza sesję,
-- pierwsze wybicie SELL przy wyłączonym SELL wygasza sesję,
-- późniejsze wybicie w przeciwną stronę nie uruchamia transakcji,
-- nowa sesja wymaga zmiany godziny startu albo kliknięcia `RESETUJ PANEL`.
-
-## ‼️ Automat może działać w tle
-
-Domyślnie narzędzie uruchamia się jako `AUTOMAT WYLACZONY`, aby zapobiec przypadkowej aktywacji. Po ręcznym włączeniu automat pozostaje aktywny, dopóki użytkownik go nie wyłączy.
-
-Przycisk `X` usuwa wyłącznie panel z wykresu — nie wyłącza automatu. Po zamknięciu panelu jego ponowne wyświetlenie wymaga ponownego dołączenia `DAX Boot` do wykresu. Włączenie lub wyłączenie handlu odbywa się przyciskiem
-`AUTOMAT AKTYWNY` / `AUTOMAT WYLACZONY`.
-
-## 📊 Ryzyko i wolumen
-
-Użytkownik wybiera jeden z dwóch trybów ryzyka:
-
-- procent salda aktywnego konta,
-- kwota w walucie rachunku.
-
-Wolumen jest liczony na podstawie kwoty ryzyka, rzeczywistej odległości ceny wejścia od przeciwnej granicy strefy, wartości ticka i kroków wolumenu symbolu. Zlecenie nie jest wysyłane, jeżeli wyliczony wolumen jest mniejszy od minimum brokera.
-
-## 🛡️ Brokerowe SL i TP
-
-Opcja `SL / TP` pozwala wybrać przed otwarciem pozycji:
-
-- włączone: zlecenie otrzymuje brokerowy SL i TP na wyliczonych poziomach (RR 1:1),
-- ręcznie: pozycja nie otrzymuje brokerowego SL ani TP i musi zostać zamknięta ręcznie, takie ustawienie działa całkowicie na ryzyko użytkownika.
-
-Wolumen jest nadal obliczany względem technicznego poziomu SL strefy, także gdy wysyłanie brokerowego SL i TP jest wyłączone.
-
-## 📈 Spread
-
-Domyślny maksymalny spread wynosi `1.0`. Użytkownik może wpisać w panelu wartość odpowiednią dla używanego rynku i rachunku, np. `0.4` dla NASDAQ. Wartość jest interpretowana jako maksymalna różnica ceny `ASK - BID`, wyrażona w jednostkach notowania symbolu.
-
-Konto typu RAW o niskim spreadzie, ale z dodatkową prowizją, może lepiej sprawdzać się przy takim zastosowaniu niż konto o szerokim spreadzie. Kontrola spreadu może zostać wyłączona. W przypadku blokady panel pokazuje aktualny spread i użyty limit.
-
-## ⚙️ Parametry startowe
-
-- `Godzina startu sesji w czasie Warszawy`
-- `Minuta startu sesji w czasie Warszawy`
-- `Aktywuj BUY`
-- `Aktywuj SELL`
-- `Pokazuj strefę na wykresie`
-- `Tryb ryzyka`
-- `Ryzyko od salda konta (%)`
-- `Ryzyko jako kwota w walucie konta`
-- `Ustaw brokerowe SL i TP`
-- `Maksymalna odchyłka ceny`
-- `Maksymalny spread`
-- `Blokuj wejście przy zbyt dużym spreadzie`
-- `Magic Number`
+Kierunki BUY i SELL można włączać niezależnie. Oba mogą być aktywne, może być wybrany tylko jeden albo żaden.
 
 ## 🖥️ Panel na wykresie
 
-Po uruchomieniu DAX BOOT na wykresie pojawia się panel `DAX BOOT`. Automat startuje domyślnie ze statusem `AUTOMAT WYLACZONY`, aby zapobiec przypadkowemu otwarciu pozycji. Ustawienia panelu mają wpływ na bieżącą pracę automatu bez ponownego jego ładowania. Panel pozwala:
+Panel umożliwia:
 
-- włączyć lub wyłączyć pracę automatu,
-- przełączać BUY i SELL,
-- zmienić oddzielnie godzinę i minuty sesji,
-- włączyć lub wyłączyć brokerowe SL/TP,
-- pokazać lub ukryć strefę,
-- włączyć kontrolę spreadu i wpisać własny limit,
-- przechodzić między ryzykiem procentowym a kwotowym,
-- edytować aktywną wartość ryzyka,
-- ponownie uzbroić sesję przyciskiem `RESETUJ PANEL`,
-- otworzyć stronę wsparcia przyciskiem `POSTAW MI KAWĘ`,
-- zamknąć panel przyciskiem `X`.
+- aktywację lub zatrzymanie automatu,
+- wybór BUY i SELL,
+- osobną edycję godziny i minut sesji,
+- włączenie brokerowych SL/TP,
+- pokazanie lub ukrycie strefy,
+- edycję maksymalnego spreadu i jego kontroli,
+- wybór ryzyka procentowego lub kwotowego,
+- edycję aktualnej wartości ryzyka,
+- reset sesji przyciskiem `RESETUJ PANEL`,
+- zamknięcie interfejsu przyciskiem `X`,
 
-Klikalny link wsparcia otwiera `https://buycoffee.to/brzozanet`. Aby
-MetaTrader 5 mógł uruchomić przeglądarkę, w opcjach przypisania EA należy
-włączyć zezwolenie na import DLL.
+Po wykonaniu transakcji panel pokazuje kierunek i wolumen, np. `TRANSAKCJA WYKONANA: SELL 0.31`. Po wyłączonym kierunku wyświetla odpowiednio `SESJA WYGASLA: WYBICIE BUY WYLACZONE` lub komunikat dla SELL.
 
-Panel pokazuje aktualny stan automatu, m.in. uzbrojenie przed startem, budowę strefy, oczekiwanie na wybicie, dzień bez handlu, pominiętą sesję oraz powody blokady zlecenia. Po wykonaniu transakcji status zawiera kierunek i wolumen, np. `TRANSAKCJA WYKONANA: SELL 0.31`.
+Automat startuje jako `AUTOMAT WYLACZONY`, aby zapobiec przypadkowej aktywacji. Przycisk `X` usuwa tylko panel — nie wyłącza działającego automatu. Po zmianie godziny powstaje nowa sesja. `RESETUJ PANEL` czyści stan bieżącej sesji i aktywuje automat, ale godzina startu musi nadal przypadać w przyszłości. Otwarta pozycja z tym samym symbolem i Magic Number blokuje kolejne wejście.
 
-Zmiana godziny startu tworzy osobny identyfikator sesji i odświeża panel. Przycisk `RESETUJ PANEL` usuwa stan tej konkretnej sesji i aktywuje automat. Aby sesja mogła zostać uruchomiona ponownie, jej godzina musi przypadać w przyszłości; reset po godzinie startu nie odtwarza pominiętego wybicia. Otwarta pozycja z tym samym symbolem i Magic Number zawsze blokuje kolejne wejście.
+Zmiany wykonane w panelu obowiązują do ponownego dołączenia automatu lub restartu terminala; później przywracane są wartości początkowe z `Inputs`.
 
-Ustawienia zmienione w panelu dotyczą bieżącego uruchomienia automatu. Po ponownym dołączeniu automatu do wykresu lub restarcie terminala przywracane są wartości początkowe z okna `Inputs`.
+## 📊 Ryzyko, wolumen i spread
 
-Jeżeli pierwsze wybicie nastąpi w wyłączonym kierunku, panel wyświetli `SESJA WYGASLA: WYBICIE BUY WYLACZONE` albo odpowiedni komunikat dla SELL. Przeciwne wybicie nie będzie obsługiwane do czasu utworzenia nowej sesji przez zmianę godziny albo reset panelu.
+Ryzyko może zostać określone jako procent salda konta albo kwota w walucie rachunku. Wolumen jest obliczany na podstawie rzeczywistej odległości do SL, wartości ticka i kroków wolumenu symbolu. Zlecenie nie jest wysyłane, jeżeli wyliczony wolumen jest niższy od minimum brokera.
 
-## ⚠️ Ograniczenia i ryzyko
+Po wyłączeniu brokerowych SL/TP pozycja musi zostać zamknięta ręcznie. Wolumen nadal jest liczony względem technicznego poziomu SL strefy.
 
-Przed użyciem na rachunku rzeczywistym **obowiązkowo** zapoznaj się uważnie z opisem automatu oraz sprawdź jego działanie na koncie demonstracyjnym.
+Domyślny maksymalny spread wynosi `1.0` i może zostać zmieniony w panelu. Limit porównywany jest bezpośrednio z różnicą `ASK - BID` w jednostkach notowania symbolu.
 
-Żadna strategia nie gwarantuje skuteczności. Analiza rynku może prowadzić zarówno do trafnych, jak i do błędnych prognoz.
+## 🕘 Historia zmian
 
-Nie ponoszę żadnej odpowiedzialności za ewentualne straty finansowe wynikające z używania automatu. Użytkownik ponosi pełną odpowiedzialność za konfigurację, decyzje inwestycyjne, zarządzanie ryzykiem i działania na rynku.
+### Wersja 1.0 — 6 grudnia 2026
+
+- panel konfiguracyjny umieszczony na wykresie,
+- bezpieczny start z wyłączonym automatem,
+- konfigurowana godzina sesji w czasie Warszawy CET/CEST,
+- budowa strefy z pięciu ostatnich zamkniętych świec M1,
+- tickowe wybicie BUY lub SELL,
+- niezależne włączanie kierunków BUY i SELL,
+- wygaszanie sesji po pierwszym wybiciu w wyłączonym kierunku,
+- utrwalenie pierwszego kierunku wybicia na potrzeby bieżącej sesji,
+- obsługa tylko jednej pozycji na datę, godzinę, symbol i Magic Number,
+- automatyczne tworzenie kolejnej sesji po zmianie godziny,
+- przycisk `RESETUJ PANEL`,
+- opcjonalne brokerowe SL i TP,
+- SL po przeciwnej stronie strefy i TP przy RR 1:1,
+- ryzyko procentowe lub kwotowe,
+- obliczanie lota z wartości ticka, kroku wolumenu i szerokości strefy,
+- edytowalny limit spreadu z domyślną wartością `1.0`,
+- kontrola maksymalnego spreadu oraz ograniczeń brokerowych,
+- normalizacja cen i wolumenu,
+- wizualizacja strefy na wykresie,
+- statusy diagnostyczne i informacja o kierunku oraz wolumenie transakcji,
+- obsługa poniedziałek–piątek,
+- pomijanie sesji aktywowanej po godzinie startu,
+- ochrona przed dodatkową pozycją tego samego symbolu i Magic Number,
+- przycisk zamykania panelu bez wyłączania działającego automatu,
+- dokumentacja ryzyka i użycia na własną odpowiedzialność.
+
+## ☕ Wsparcie
+
+Jeżeli projekt jest pomocny, możesz [postawić mi kawę](https://buycoffee.to/brzozanet).
+
+## ⚠️ Ostrzeżenie
+
+Przed użyciem na rachunku rzeczywistym sprawdź automat na koncie demonstracyjnym i zweryfikuj symbol, tick, wolumen, spread oraz ograniczenia brokera. Żadna strategia nie gwarantuje zysku. Użytkownik ponosi pełną odpowiedzialność za konfigurację, decyzje i ryzyko finansowe.
