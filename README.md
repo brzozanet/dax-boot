@@ -10,12 +10,15 @@ Automet rozwiązuje problemy związane z otwieraniem pozycji podczas otwarć ses
 - Pozycja otwierana jest natychmiast po pierwszym wyjściu knotem ze strefy, dzieki czemu możemy złapać cały potencjalny ruch do TP. Ręczne otwieranie pozycji przy błyskawicznym wyskoku ceny często powoduje, że tracimy większość nawet cały ruch.
 - Automat otwiera pozycję zgodnie z automatyczną analizą strefy. Użytkownik może wymusić zagranie tylko w jednym wybranym kierunku: można wybrać tylko BUY (jeśli jest potencjał na wzrosty), tylko SELL (jeśli jest potencjał na spadki) lub obydwie (jeśli nie ma bliskich blokad i ruch jest możliwy w obydwie strony). Pozycja jest zamykana automatycznie z zyskiem (TP na wysokości jednokrotności wysokości strefy) lub ze stratą (SL na przeciwnegłej do wybicia granicy strefy). RR wynosi 1:1. Automatyczne TP/SL można wyłączyć, w takiej sytuacji użytkownik musi samodzielnie zamknąć pozycję w ustalonym przez siebie miejscu.
 - Wielkość wolumenu pozycji (Lot) jest dobierana automatycznie, w oparciu o ustalony procent ryzyka (domyślnie 1%) lub wartość w walucie konta (domyślnie 100). Automat oblicza Lot w oparciu o wysokość aktualnej strefy, tak aby nie przekroczyć ustalonego ryzyka.
+- Zapis ustawień panelu jest zależny od numeru rachunku i symbolu, stąd użytkownik może zapisać własne ustawienia dla różnych rynków, np. godzina otwarcia czy spread, bez konieczności ciągłego ustawiania po ponownym uruchomieniu MetaTrader 5.
 
 Nazwa `DAX Boot` jest nieprzypadkowa, nawiązuje do kultowego niemieckiego (nomen omen) filmu "Das Boot" 😀
 
 ## 📥 Pobranie
 
 **[Pobierz DAXBoot.ex5](download/DAXBoot.ex5)**
+
+_Najnowsza wersja: 1.01, opublikowana 13 grudnia 2026_
 
 Aby pobrać plik, po kliknięciu w powyższy link, wybierz opcję `View raw`.
 
@@ -57,12 +60,17 @@ Panel umożliwia:
 - reset sesji przyciskiem `RESETUJ PANEL`,
 - zapis aktualnej konfiguracji przyciskiem `ZAPISZ USTAWIENIA`,
 - przywrócenie wartości początkowych przyciskiem `PRZYWROC FABRYCZNE`,
-- zamknięcie interfejsu przyciskiem `X`,
+- zwinięcie panelu przyciskiem `<<` i rozwinięcie przyciskiem `>>`,
 - otwarcie strony wsparcia z poziomu stopki.
 
 Po wykonaniu transakcji panel pokazuje kierunek i wolumen, np. `TRANSAKCJA WYKONANA: SELL 0.31`. Po wyłączonym kierunku wyświetla odpowiednio `SESJA WYGASLA: WYBICIE BUY WYLACZONE` lub komunikat dla SELL.
 
-Automat startuje jako `AUTOMAT WYLACZONY`, aby zapobiec przypadkowej aktywacji. Przycisk `X` usuwa tylko panel — nie wyłącza działającego automatu. Po zmianie godziny powstaje nowa sesja. `RESETUJ PANEL` czyści stan bieżącej sesji i aktywuje automat, ale godzina startu musi nadal przypadać w przyszłości. Otwarta pozycja z tym samym symbolem i Magic Number blokuje kolejne wejście.
+Automat startuje jako `AUTOMAT WYLACZONY`, aby zapobiec przypadkowej aktywacji.
+Przycisk `<<` zwija panel do nazwy `DAX BOOT`, aktualnego statusu i przycisku
+`>>`. Zwinięcie nie wyłącza działającego automatu. Po zmianie godziny powstaje
+nowa sesja. `RESETUJ PANEL` czyści stan bieżącej sesji i aktywuje automat,
+ale godzina startu musi nadal przypadać w przyszłości. Otwarta pozycja z tym
+samym symbolem i Magic Number blokuje kolejne wejście.
 
 Zmiany w panelu obowiązują natychmiast. `ZAPISZ USTAWIENIA` zapisuje je osobno dla numeru rachunku, symbolu i Magic Number; kolejne kliknięcie nadpisuje zapis. Po ponownym dołączeniu automatu lub restarcie terminala wczytywany jest zapisany profil. `PRZYWROC FABRYCZNE` usuwa zapis i przywraca wartości z okna `Inputs`. Stan aktywacji automatu oraz przełączniki BUY/SELL nie są zapisywane. Po uruchomieniu automat pozostaje wyłączony, a oba kierunki wracają do wartości początkowych z `Inputs`.
 
@@ -93,8 +101,10 @@ Break-Even wymaga włączonych brokerowych SL/TP i sprawdza ograniczenia `Stops 
 - Break-Even po osiągnięciu 50% lub 75% drogi do TP,
 - przesunięcie BE z uwzględnieniem spreadu i ograniczeń brokera,
 - wymóg aktywnych brokerowych SL/TP dla Break-Even,
-- krótsze etykiety `SPREAD WLACZONY` i `SPREAD WYLACZONY`.
+- krótsze etykiety `SPREAD WLACZONY` i `SPREAD WYLACZONY`,
 - zapis nie obejmuje stanu automatu oraz przełączników BUY/SELL; po uruchomieniu automat jest wyłączony, a oba kierunki przywracają wartości z `Inputs`.
+- układ panelu z aktywacją przy godzinie oraz parą `BE` / `RESETUJ PANEL`,
+- zwijanie panelu do tytułu i statusu przyciskiem `<<` / `>>`.
 
 ### Wersja 1.00 — 6 grudnia 2026
 

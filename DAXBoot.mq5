@@ -74,6 +74,7 @@ bool     g_allowSell = true;
 bool     g_showZone = true;
 bool     g_useBrokerSlTp = true;
 bool     g_checkSpread = true;
+bool     g_panelCollapsed = false;
 string   g_runtimeStatus = "";
 string   g_lastTradeDirection = "";
 int      g_breakoutDirection = 0;
@@ -595,14 +596,14 @@ void UpdateControlPanel()
    SetPanelButtonState("BTN_SPREAD",
                        g_checkSpread ? "SPREAD WLACZONY" : "SPREAD WYLACZONY",
                        g_checkSpread);
-   string breakEvenText = "BREAK-EVEN: OFF";
+   string breakEvenText = "BE: OFF";
    bool breakEvenEnabled = g_breakEvenMode != BREAK_EVEN_OFF;
    if(!g_useBrokerSlTp)
-      breakEvenText = "BREAK-EVEN: WYMAGA SL/TP";
+      breakEvenText = "BE: WYMAGA SL/TP";
    else if(g_breakEvenMode == BREAK_EVEN_50)
-      breakEvenText = "BREAK-EVEN: 50% TP";
+      breakEvenText = "BE: 50% TP";
    else if(g_breakEvenMode == BREAK_EVEN_75)
-      breakEvenText = "BREAK-EVEN: 75% TP";
+      breakEvenText = "BE: 75% TP";
    SetPanelButtonState("BTN_BE", breakEvenText,
                        g_useBrokerSlTp && breakEvenEnabled);
    SetPanelButtonState("BTN_RISK_MODE",
@@ -686,10 +687,11 @@ void UpdateControlPanel()
 bool CreateControlPanel()
 {
    bool created = true;
+   g_panelCollapsed = false;
    created &= CreatePanelRectangle("BG", 12, 18, 350, 486);
-   created &= CreatePanelLabel("TITLE", "DAX BOOT - PANEL KONFIGURACYJNY",
+   created &= CreatePanelLabel("TITLE", "DAX BOOT",
                               24, 30, clrWhite, 11);
-   created &= CreatePanelButton("BTN_CLOSE", "X", 326, 25, 24, 24);
+   created &= CreatePanelButton("BTN_COLLAPSE", "<<", 326, 25, 24, 24);
    created &= CreatePanelLabel("STATUS", "OCZEKIWANIE NA SESJE",
                               24, 54, clrGold, 9);
    created &= CreatePanelLabel("LABEL_SESSION", "Start czasu Warszawa:",
@@ -698,20 +700,20 @@ bool CreateControlPanel()
    created &= CreatePanelLabel("LABEL_TIME_SEPARATOR", ":",
                               278, 82, clrWhite, 10);
    created &= CreatePanelEdit("EDIT_MINUTE", "00", 294, 76, 52, 28);
-   created &= CreatePanelButton("BTN_BUY", "BUY", 24, 114, 156, 32);
-   created &= CreatePanelButton("BTN_SELL", "SELL", 190, 114, 156, 32);
-   created &= CreatePanelButton("BTN_SLTP", "SL / TP", 24, 156, 156, 32);
-   created &= CreatePanelButton("BTN_ZONE", "STREFA", 190, 156, 156, 32);
-   created &= CreatePanelButton("BTN_SPREAD", "SPREAD", 24, 198, 156, 32);
-   created &= CreatePanelEdit("EDIT_SPREAD", "1.00", 190, 198, 156, 32);
-   created &= CreatePanelButton("BTN_RISK_MODE", "RYZYKO", 24, 240, 156, 32);
-   created &= CreatePanelEdit("EDIT_RISK", "1.00", 190, 240, 156, 32);
-   created &= CreatePanelButton("BTN_BE", "BREAK-EVEN: OFF",
-                                 24, 286, 322, 36);
    created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT WYLACZONY",
-                                 24, 328, 156, 36);
+                                 24, 114, 156, 32);
+   created &= CreatePanelButton("BTN_BUY", "BUY", 24, 156, 156, 32);
+   created &= CreatePanelButton("BTN_SELL", "SELL", 190, 156, 156, 32);
+   created &= CreatePanelButton("BTN_SLTP", "SL / TP", 24, 198, 156, 32);
+   created &= CreatePanelButton("BTN_ZONE", "STREFA", 190, 198, 156, 32);
+   created &= CreatePanelButton("BTN_SPREAD", "SPREAD", 24, 240, 156, 32);
+   created &= CreatePanelEdit("EDIT_SPREAD", "1.00", 190, 240, 156, 32);
+   created &= CreatePanelButton("BTN_RISK_MODE", "RYZYKO", 24, 282, 156, 32);
+   created &= CreatePanelEdit("EDIT_RISK", "1.00", 190, 282, 156, 32);
+   created &= CreatePanelButton("BTN_BE", "BE: OFF",
+                                 24, 324, 156, 36);
    created &= CreatePanelButton("BTN_RESET", "RESETUJ PANEL",
-                                 190, 328, 156, 36);
+                                 190, 324, 156, 36);
    created &= CreatePanelButton("BTN_SAVE", "ZAPISZ USTAWIENIA",
                                  24, 370, 156, 32);
    created &= CreatePanelButton("BTN_FACTORY", "PRZYWROC FABRYCZNE",
@@ -726,10 +728,10 @@ bool CreateControlPanel()
                               24, 472, clrGray, 8);
    if(created)
    {
-      string closeName = GetPanelObjectName("BTN_CLOSE");
-      ObjectSetInteger(0, closeName, OBJPROP_BGCOLOR, C'100,35,35');
-      ObjectSetInteger(0, closeName, OBJPROP_COLOR, clrWhite);
-      ObjectSetInteger(0, closeName, OBJPROP_BORDER_COLOR, C'150,55,55');
+      string collapseName = GetPanelObjectName("BTN_COLLAPSE");
+      ObjectSetInteger(0, collapseName, OBJPROP_BGCOLOR, C'70,70,70');
+      ObjectSetInteger(0, collapseName, OBJPROP_COLOR, clrWhite);
+      ObjectSetInteger(0, collapseName, OBJPROP_BORDER_COLOR, clrGray);
       ObjectSetInteger(0, GetPanelObjectName("FOOTER_TEXT"),
                        OBJPROP_SELECTABLE, true);
       string coffeeName = GetPanelObjectName("BTN_COFFEE");
@@ -739,6 +741,29 @@ bool CreateControlPanel()
       UpdateControlPanel();
    }
    return created;
+}
+
+bool CollapseControlPanel()
+{
+   ObjectsDeleteAll(0, g_objectPrefix + "PANEL_");
+   g_panelCollapsed = true;
+
+   bool created = true;
+   created &= CreatePanelRectangle("BG", 12, 18, 350, 76);
+   created &= CreatePanelLabel("TITLE", "DAX BOOT",
+                              24, 30, clrWhite, 11);
+   created &= CreatePanelButton("BTN_COLLAPSE", ">>", 326, 25, 24, 24);
+   created &= CreatePanelLabel("STATUS", "OCZEKIWANIE NA SESJE",
+                              24, 56, clrGold, 9);
+   if(!created)
+      return false;
+
+   string collapseName = GetPanelObjectName("BTN_COLLAPSE");
+   ObjectSetInteger(0, collapseName, OBJPROP_BGCOLOR, C'70,70,70');
+   ObjectSetInteger(0, collapseName, OBJPROP_COLOR, clrWhite);
+   ObjectSetInteger(0, collapseName, OBJPROP_BORDER_COLOR, clrGray);
+   UpdateControlPanel();
+   return true;
 }
 
 void RefreshTradingDay()
@@ -1351,10 +1376,12 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
             UpdateControlPanel();
          }
       }
-      else if(sparam == GetPanelObjectName("BTN_CLOSE"))
+      else if(sparam == GetPanelObjectName("BTN_COLLAPSE"))
       {
-         ObjectsDeleteAll(0, g_objectPrefix + "PANEL_");
-         ChartRedraw(0);
+         if(g_panelCollapsed)
+            CreateControlPanel();
+         else
+            CollapseControlPanel();
       }
       else if(sparam == GetPanelObjectName("FOOTER_TEXT") ||
               sparam == GetPanelObjectName("BTN_COFFEE"))
