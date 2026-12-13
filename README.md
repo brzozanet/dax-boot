@@ -11,6 +11,8 @@ Automet rozwiązuje problemy związane z otwieraniem pozycji podczas otwarć ses
 - Automat otwiera pozycję zgodnie z automatyczną analizą strefy. Użytkownik może wymusić zagranie tylko w jednym wybranym kierunku: można wybrać tylko BUY (jeśli jest potencjał na wzrosty), tylko SELL (jeśli jest potencjał na spadki) lub obydwie (jeśli nie ma bliskich blokad i ruch jest możliwy w obydwie strony). Pozycja jest zamykana automatycznie z zyskiem (TP na wysokości jednokrotności wysokości strefy) lub ze stratą (SL na przeciwnegłej do wybicia granicy strefy). RR wynosi 1:1. Automatyczne TP/SL można wyłączyć, w takiej sytuacji użytkownik musi samodzielnie zamknąć pozycję w ustalonym przez siebie miejscu.
 - Wielkość wolumenu pozycji (Lot) jest dobierana automatycznie, w oparciu o ustalony procent ryzyka (domyślnie 1%) lub wartość w walucie konta (domyślnie 100). Automat oblicza Lot w oparciu o wysokość aktualnej strefy, tak aby nie przekroczyć ustalonego ryzyka.
 
+Nazwa `DAX Boot` nieprzypadkowa, nawiązuje do kultowego niemieckiego (nomen omen) filmu "Das Boot" 😀
+
 ## 📥 Pobranie
 
 **[Pobierz DAXBoot.ex5](download/DAXBoot.ex5)**
