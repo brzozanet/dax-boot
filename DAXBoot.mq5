@@ -701,7 +701,7 @@ bool CreateControlPanel()
                               278, 82, clrWhite, 10);
    created &= CreatePanelEdit("EDIT_MINUTE", "00", 294, 76, 52, 28);
    created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT WYLACZONY",
-                                 24, 114, 156, 32);
+                                 24, 114, 322, 32);
    created &= CreatePanelButton("BTN_BUY", "BUY", 24, 156, 156, 32);
    created &= CreatePanelButton("BTN_SELL", "SELL", 190, 156, 156, 32);
    created &= CreatePanelButton("BTN_SLTP", "SL / TP", 24, 198, 156, 32);
