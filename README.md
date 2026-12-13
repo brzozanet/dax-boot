@@ -53,14 +53,18 @@ Panel umożliwia:
 - edycję maksymalnego spreadu i jego kontroli,
 - wybór ryzyka procentowego lub kwotowego,
 - edycję aktualnej wartości ryzyka,
+- wybór Break-Even: `OFF`, `50%` lub `75%` drogi do TP,
 - reset sesji przyciskiem `RESETUJ PANEL`,
+- zapis aktualnej konfiguracji przyciskiem `ZAPISZ USTAWIENIA`,
+- przywrócenie wartości początkowych przyciskiem `PRZYWROC FABRYCZNE`,
 - zamknięcie interfejsu przyciskiem `X`,
+- otwarcie strony wsparcia z poziomu stopki.
 
 Po wykonaniu transakcji panel pokazuje kierunek i wolumen, np. `TRANSAKCJA WYKONANA: SELL 0.31`. Po wyłączonym kierunku wyświetla odpowiednio `SESJA WYGASLA: WYBICIE BUY WYLACZONE` lub komunikat dla SELL.
 
 Automat startuje jako `AUTOMAT WYLACZONY`, aby zapobiec przypadkowej aktywacji. Przycisk `X` usuwa tylko panel — nie wyłącza działającego automatu. Po zmianie godziny powstaje nowa sesja. `RESETUJ PANEL` czyści stan bieżącej sesji i aktywuje automat, ale godzina startu musi nadal przypadać w przyszłości. Otwarta pozycja z tym samym symbolem i Magic Number blokuje kolejne wejście.
 
-Zmiany wykonane w panelu obowiązują do ponownego dołączenia automatu lub restartu terminala; później przywracane są wartości początkowe z `Inputs`.
+Zmiany w panelu obowiązują natychmiast. `ZAPISZ USTAWIENIA` zapisuje je osobno dla numeru rachunku, symbolu i Magic Number; kolejne kliknięcie nadpisuje zapis. Po ponownym dołączeniu automatu lub restarcie terminala wczytywany jest zapisany profil. `PRZYWROC FABRYCZNE` usuwa zapis i przywraca wartości z okna `Inputs`. Stan aktywacji automatu oraz przełączniki BUY/SELL nie są zapisywane. Po uruchomieniu automat pozostaje wyłączony, a oba kierunki wracają do wartości początkowych z `Inputs`.
 
 ## 📊 Ryzyko, wolumen i spread
 
@@ -68,11 +72,31 @@ Ryzyko może zostać określone jako procent salda konta albo kwota w walucie ra
 
 Po wyłączeniu brokerowych SL/TP pozycja musi zostać zamknięta ręcznie. Wolumen nadal jest liczony względem technicznego poziomu SL strefy.
 
-Domyślny maksymalny spread wynosi `1.0` i może zostać zmieniony w panelu. Limit porównywany jest bezpośrednio z różnicą `ASK - BID` w jednostkach notowania symbolu.
+Domyślny spread wynosi `1.0` i może zostać zmieniony w panelu. Limit porównywany jest bezpośrednio z różnicą `ASK - BID` w jednostkach notowania symbolu.
+
+## 🔒 Break-Even
+
+Break-Even może działać po osiągnięciu `50%` lub `75%` drogi do TP. Gdy cena pokona wybrany próg, brokerowy SL jest przesuwany na poziom wejścia. Przy włączonej kontroli spreadu uwzględnia bieżącą różnicę `ASK - BID`:
+
+- BUY: SL na poziomie ceny wejścia + spread,
+- SELL: SL na poziomie ceny wejścia − spread.
+
+Break-Even wymaga włączonych brokerowych SL/TP i sprawdza ograniczenia `Stops Level` oraz `Freeze Level`.
 
 ## 🕘 Historia zmian
 
-### Wersja 1.0 — 6 grudnia 2026
+### Wersja 1.01 — 13 grudnia 2026
+
+- zapis ustawień panelu zależny od numeru rachunku, symbolu i Magic Number,
+- nadpisywanie konfiguracji przyciskiem `ZAPISZ USTAWIENIA`,
+- przywrócenie wartości `Inputs` przyciskiem `PRZYWROC FABRYCZNE`,
+- Break-Even po osiągnięciu 50% lub 75% drogi do TP,
+- przesunięcie BE z uwzględnieniem spreadu i ograniczeń brokera,
+- wymóg aktywnych brokerowych SL/TP dla Break-Even,
+- krótsze etykiety `SPREAD WLACZONY` i `SPREAD WYLACZONY`.
+- zapis nie obejmuje stanu automatu oraz przełączników BUY/SELL; po uruchomieniu automat jest wyłączony, a oba kierunki przywracają wartości z `Inputs`.
+
+### Wersja 1.00 — 6 grudnia 2026
 
 - panel konfiguracyjny umieszczony na wykresie,
 - bezpieczny start z wyłączonym automatem,

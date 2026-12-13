@@ -1,5 +1,5 @@
 #property copyright "DAX Boot"
-#property version   "1.00"
+#property version   "1.01"
 #property description "DAX Boot - automatyczne wybicie strefy z pieciu zamknietych swiec M1."
 #property description "Czas sesji: Warszawa. Jeden trade na symbol, dzien i wybrany Magic Number."
 
@@ -14,6 +14,13 @@ enum ERiskMode
 {
    RISK_BALANCE_PERCENT = 0,
    RISK_FIXED_AMOUNT = 1
+};
+
+enum EBreakEvenMode
+{
+   BREAK_EVEN_OFF = 0,
+   BREAK_EVEN_50 = 50,
+   BREAK_EVEN_75 = 75
 };
 
 input group "=== Sesja i sygnal ==="
@@ -33,6 +40,7 @@ input bool           inpUseBrokerSlTp    = true;                 // Ustaw broker
 input ulong          inpDeviationPoints  = 20;                   // Maksymalna odchyłka ceny (punkty brokera)
 input double         inpSpreadLimit      = 1.0;                  // Maksymalny spread
 input bool           inpCheckSpread      = true;                 // Blokuj wejscie przy zbyt duzym spreadzie
+input EBreakEvenMode inpBreakEvenMode    = BREAK_EVEN_OFF;       // Break-Even po przejsciu drogi do TP
 input ulong          inpMagicNumber      = 90500;                // Magic Number
 
 const int    ZONE_BAR_COUNT = 5;
@@ -47,6 +55,7 @@ datetime g_lastOrderAttemptTime = 0;
 string   g_sessionDateKey = "";
 string   g_globalStateKey = "";
 string   g_objectPrefix = "";
+string   g_settingsPrefix = "";
 double   g_zoneHigh = 0.0;
 double   g_zoneLow = 0.0;
 int      g_sessionHour = 9;
@@ -69,6 +78,7 @@ string   g_runtimeStatus = "";
 string   g_lastTradeDirection = "";
 int      g_breakoutDirection = 0;
 ERiskMode      g_riskMode = RISK_BALANCE_PERCENT;
+EBreakEvenMode g_breakEvenMode = BREAK_EVEN_OFF;
 
 bool IsWarsawDaylightSaving(datetime utcTime)
 {
@@ -138,6 +148,125 @@ string NormalizeGlobalKeyPart(const string value)
    StringReplace(normalized, "-", "_");
    StringReplace(normalized, " ", "_");
    return normalized;
+}
+
+string BuildSettingsKey(const string suffix)
+{
+   return g_settingsPrefix + suffix;
+}
+
+long GetStringHash(const string value)
+{
+   long hash = 5381;
+   int length = StringLen(value);
+   for(int index = 0; index < length; ++index)
+      hash = ((hash << 5) + hash) ^ (long)StringGetCharacter(value, index);
+   hash %= 1000000000;
+   return hash < 0 ? -hash : hash;
+}
+
+void SetSavedSetting(const string suffix, const double value)
+{
+   GlobalVariableSet(BuildSettingsKey(suffix), value);
+}
+
+double GetSavedSetting(const string suffix, const double fallback)
+{
+   string key = BuildSettingsKey(suffix);
+   return GlobalVariableCheck(key) ? GlobalVariableGet(key) : fallback;
+}
+
+bool HasValidPanelSettings()
+{
+   return g_sessionHour >= 0 && g_sessionHour <= 23 &&
+          g_sessionMinute >= 0 && g_sessionMinute <= 59 &&
+          g_riskPercent > 0.0 &&
+          g_riskAmount > 0.0 &&
+          g_spreadLimit > 0.0;
+}
+
+void LoadFactorySettings()
+{
+   g_sessionHour = inpSessionHour;
+   g_sessionMinute = inpSessionMinute;
+   g_allowBuy = inpAllowBuy;
+   g_allowSell = inpAllowSell;
+   g_showZone = inpShowZone;
+   g_riskMode = inpRiskMode;
+   g_riskPercent = inpRiskPercent;
+   g_riskAmount = inpRiskAmount;
+   g_useBrokerSlTp = inpUseBrokerSlTp;
+   g_spreadLimit = inpSpreadLimit;
+   g_checkSpread = inpCheckSpread;
+   g_breakEvenMode = inpBreakEvenMode;
+}
+
+bool LoadSavedSettings()
+{
+   if(!GlobalVariableCheck(BuildSettingsKey("_SAVED")))
+      return false;
+
+   g_sessionHour = (int)GetSavedSetting("_HOUR", g_sessionHour);
+   g_sessionMinute = (int)GetSavedSetting("_MINUTE", g_sessionMinute);
+   g_showZone = (bool)(int)GetSavedSetting("_ZONE", g_showZone ? 1.0 : 0.0);
+   g_riskMode = (ERiskMode)(int)GetSavedSetting("_RISK_MODE", (int)g_riskMode);
+   g_riskPercent = GetSavedSetting("_RISK_PERCENT", g_riskPercent);
+   g_riskAmount = GetSavedSetting("_RISK_AMOUNT", g_riskAmount);
+   g_useBrokerSlTp = (bool)(int)GetSavedSetting("_SLTP", g_useBrokerSlTp ? 1.0 : 0.0);
+   g_spreadLimit = GetSavedSetting("_SPREAD", g_spreadLimit);
+   g_checkSpread = (bool)(int)GetSavedSetting("_SPREAD_ON", g_checkSpread ? 1.0 : 0.0);
+   g_breakEvenMode = (EBreakEvenMode)(int)GetSavedSetting("_BE", (int)g_breakEvenMode);
+
+   if(g_riskMode != RISK_BALANCE_PERCENT && g_riskMode != RISK_FIXED_AMOUNT)
+      g_riskMode = RISK_BALANCE_PERCENT;
+   if(g_breakEvenMode != BREAK_EVEN_OFF &&
+      g_breakEvenMode != BREAK_EVEN_50 &&
+      g_breakEvenMode != BREAK_EVEN_75)
+      g_breakEvenMode = BREAK_EVEN_OFF;
+
+   if(HasValidPanelSettings())
+      return true;
+
+   LoadFactorySettings();
+   Print("DAX Boot: zapisane ustawienia sa nieprawidlowe; uzyto wartosci startowych.");
+   return false;
+}
+
+bool SaveCurrentSettings()
+{
+   if(!HasValidPanelSettings())
+   {
+      Print("DAX Boot: nie mozna zapisac nieprawidlowych ustawien panelu.");
+      return false;
+   }
+
+   SetSavedSetting("_SAVED", 1.0);
+   SetSavedSetting("_HOUR", g_sessionHour);
+   SetSavedSetting("_MINUTE", g_sessionMinute);
+   SetSavedSetting("_ZONE", g_showZone ? 1.0 : 0.0);
+   SetSavedSetting("_RISK_MODE", (int)g_riskMode);
+   SetSavedSetting("_RISK_PERCENT", g_riskPercent);
+   SetSavedSetting("_RISK_AMOUNT", g_riskAmount);
+   SetSavedSetting("_SLTP", g_useBrokerSlTp ? 1.0 : 0.0);
+   SetSavedSetting("_SPREAD", g_spreadLimit);
+   SetSavedSetting("_SPREAD_ON", g_checkSpread ? 1.0 : 0.0);
+   SetSavedSetting("_BE", (int)g_breakEvenMode);
+   GlobalVariablesFlush();
+   Print("DAX Boot: zapisano ustawienia dla konta, symbolu i Magic Number.");
+   return true;
+}
+
+void DeleteSavedSettings()
+{
+   string suffixes[] = {
+      "_SAVED", "_HOUR", "_MINUTE", "_ZONE",
+      "_BUY", "_SELL",
+      "_RISK_MODE", "_RISK_PERCENT", "_RISK_AMOUNT", "_SLTP",
+      "_SPREAD", "_SPREAD_ON", "_BE"
+   };
+   for(int index = 0; index < ArraySize(suffixes); ++index)
+      GlobalVariableDel(BuildSettingsKey(suffixes[index]));
+   GlobalVariablesFlush();
 }
 
 string BuildGlobalStateKey(const string dateKey)
@@ -464,8 +593,18 @@ void UpdateControlPanel()
                        g_showZone ? "STREFA: WIDOCZNA" : "STREFA: UKRYTA",
                        g_showZone);
    SetPanelButtonState("BTN_SPREAD",
-                       g_checkSpread ? "SPREAD: KONTROLA ON" : "SPREAD: KONTROLA OFF",
+                       g_checkSpread ? "SPREAD WLACZONY" : "SPREAD WYLACZONY",
                        g_checkSpread);
+   string breakEvenText = "BREAK-EVEN: OFF";
+   bool breakEvenEnabled = g_breakEvenMode != BREAK_EVEN_OFF;
+   if(!g_useBrokerSlTp)
+      breakEvenText = "BREAK-EVEN: WYMAGA SL/TP";
+   else if(g_breakEvenMode == BREAK_EVEN_50)
+      breakEvenText = "BREAK-EVEN: 50% TP";
+   else if(g_breakEvenMode == BREAK_EVEN_75)
+      breakEvenText = "BREAK-EVEN: 75% TP";
+   SetPanelButtonState("BTN_BE", breakEvenText,
+                       g_useBrokerSlTp && breakEvenEnabled);
    SetPanelButtonState("BTN_RISK_MODE",
                        g_riskMode == RISK_BALANCE_PERCENT
                           ? "RYZYKO: % SALDA"
@@ -547,7 +686,7 @@ void UpdateControlPanel()
 bool CreateControlPanel()
 {
    bool created = true;
-   created &= CreatePanelRectangle("BG", 12, 18, 350, 406);
+   created &= CreatePanelRectangle("BG", 12, 18, 350, 486);
    created &= CreatePanelLabel("TITLE", "DAX BOOT - PANEL KONFIGURACYJNY",
                               24, 30, clrWhite, 11);
    created &= CreatePanelButton("BTN_CLOSE", "X", 326, 25, 24, 24);
@@ -567,18 +706,24 @@ bool CreateControlPanel()
    created &= CreatePanelEdit("EDIT_SPREAD", "1.00", 190, 198, 156, 32);
    created &= CreatePanelButton("BTN_RISK_MODE", "RYZYKO", 24, 240, 156, 32);
    created &= CreatePanelEdit("EDIT_RISK", "1.00", 190, 240, 156, 32);
+   created &= CreatePanelButton("BTN_BE", "BREAK-EVEN: OFF",
+                                 24, 286, 322, 36);
    created &= CreatePanelButton("BTN_ACTIVE", "AUTOMAT WYLACZONY",
-                                 24, 286, 156, 36);
+                                 24, 328, 156, 36);
    created &= CreatePanelButton("BTN_RESET", "RESETUJ PANEL",
-                                 190, 286, 156, 36);
+                                 190, 328, 156, 36);
+   created &= CreatePanelButton("BTN_SAVE", "ZAPISZ USTAWIENIA",
+                                 24, 370, 156, 32);
+   created &= CreatePanelButton("BTN_FACTORY", "PRZYWROC FABRYCZNE",
+                                 190, 370, 156, 32);
    created &= CreatePanelLabel("FOOTER_TEXT",
                               "❤️ Podoba Ci sie? Zarabiasz dzieki DAX BOOT?",
-                              24, 334, clrDeepSkyBlue, 8);
+                              24, 414, clrDeepSkyBlue, 8);
    created &= CreatePanelButton("BTN_COFFEE", "POSTAW MI KAWE",
-                                 24, 352, 322, 28);
+                                 24, 432, 322, 28);
    created &= CreatePanelLabel("FOOTER",
                               "© brzoza.net. Uzywasz na wlasna odpowiedzialnosc",
-                              24, 392, clrGray, 8);
+                              24, 472, clrGray, 8);
    if(created)
    {
       string closeName = GetPanelObjectName("BTN_CLOSE");
@@ -624,6 +769,17 @@ void ResetPanelSession()
       Print("DAX Boot: panel zresetowany, ale otwarta pozycja blokuje kolejne wejscie.");
    else
       Print("DAX Boot: panel zresetowany i automat uzbrojony dla biezacej godziny sesji.");
+}
+
+void RestoreFactoryPanelSettings()
+{
+   DeleteSavedSettings();
+   LoadFactorySettings();
+   g_automationEnabled = false;
+   g_runtimeStatus = "";
+   ObjectDelete(0, g_objectPrefix + "ZONE");
+   RefreshTradingDay();
+   Print("DAX Boot: przywrocono wartosci fabryczne i usunieto zapisane ustawienia.");
 }
 
 bool IsNumericText(const string value)
@@ -852,6 +1008,93 @@ bool IsSuccessfulTrade()
           resultCode == TRADE_RETCODE_PLACED;
 }
 
+void ManageBreakEven()
+{
+   if(g_breakEvenMode == BREAK_EVEN_OFF ||
+      !g_useBrokerSlTp ||
+      !TerminalInfoInteger(TERMINAL_CONNECTED) ||
+      !MQLInfoInteger(MQL_TRADE_ALLOWED))
+      return;
+
+   MqlTick tick;
+   if(!SymbolInfoTick(_Symbol, tick))
+      return;
+
+   double tickSize = GetTickSize();
+   double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+   if(tickSize <= 0.0 || point <= 0.0)
+      return;
+
+   double minimumDistance = (double)MathMax(
+      SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL),
+      SymbolInfoInteger(_Symbol, SYMBOL_TRADE_FREEZE_LEVEL)) * point;
+
+   double triggerFactor = (double)g_breakEvenMode / 100.0;
+   for(int index = PositionsTotal() - 1; index >= 0; --index)
+   {
+      ulong ticket = PositionGetTicket(index);
+      if(ticket == 0 ||
+         PositionGetString(POSITION_SYMBOL) != _Symbol ||
+         (ulong)PositionGetInteger(POSITION_MAGIC) != inpMagicNumber)
+         continue;
+
+      double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+      double currentStop = PositionGetDouble(POSITION_SL);
+      double takeProfit = PositionGetDouble(POSITION_TP);
+      if(takeProfit <= 0.0)
+         continue;
+
+      ENUM_POSITION_TYPE type =
+         (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+      bool isBuy = type == POSITION_TYPE_BUY;
+      double targetPrice = isBuy
+                           ? openPrice + (takeProfit - openPrice) * triggerFactor
+                           : openPrice - (openPrice - takeProfit) * triggerFactor;
+      bool thresholdReached = isBuy
+                              ? tick.bid >= targetPrice
+                              : tick.ask <= targetPrice;
+      if(!thresholdReached)
+         continue;
+
+      double spreadOffset = g_checkSpread ? tick.ask - tick.bid : 0.0;
+      double newStop = NormalizePriceToTick(
+         isBuy ? openPrice + spreadOffset : openPrice - spreadOffset,
+         isBuy);
+
+      if(isBuy)
+      {
+         if(newStop > tick.bid - minimumDistance)
+            return;
+         if(currentStop > 0.0 && currentStop >= newStop - tickSize * 0.5)
+            return;
+      }
+      else
+      {
+         if(newStop < tick.ask + minimumDistance)
+            return;
+         if(currentStop > 0.0 && currentStop <= newStop + tickSize * 0.5)
+            return;
+      }
+
+      ResetLastError();
+      if(!g_trade.PositionModify(ticket, newStop, takeProfit))
+      {
+         PrintFormat("DAX Boot: nie udalo sie przesunac SL na Break-Even. Retcode=%u (%s), kod=%d.",
+                     g_trade.ResultRetcode(),
+                     g_trade.ResultRetcodeDescription(),
+                     GetLastError());
+         return;
+      }
+
+      g_runtimeStatus = StringFormat("BREAK-EVEN: SL %s",
+                                    DoubleToString(newStop, _Digits));
+      PrintFormat("DAX Boot: przesunieto SL pozycji %I64u na Break-Even %s.",
+                  ticket, DoubleToString(newStop, _Digits));
+      UpdateControlPanel();
+      return;
+   }
+}
+
 void ExpireSessionForDisabledBreakout(const bool isBuy)
 {
    g_sessionExpired = true;
@@ -1023,17 +1266,14 @@ void ProcessBreakout()
 
 int OnInit()
 {
-   g_sessionHour = inpSessionHour;
-   g_sessionMinute = inpSessionMinute;
-   g_allowBuy = inpAllowBuy;
-   g_allowSell = inpAllowSell;
-   g_showZone = inpShowZone;
-   g_riskMode = inpRiskMode;
-   g_riskPercent = inpRiskPercent;
-   g_riskAmount = inpRiskAmount;
-   g_useBrokerSlTp = inpUseBrokerSlTp;
-   g_spreadLimit = inpSpreadLimit;
-   g_checkSpread = inpCheckSpread;
+   g_settingsPrefix = StringFormat(
+      "DBCFG_%I64d_%I64d_%I64d",
+      (long)AccountInfoInteger(ACCOUNT_LOGIN),
+      (long)inpMagicNumber,
+      GetStringHash(_Symbol));
+
+   LoadFactorySettings();
+   bool loadedSavedSettings = LoadSavedSettings();
 
    if(g_sessionHour < 0 || g_sessionHour > 23 ||
       g_sessionMinute < 0 || g_sessionMinute > 59)
@@ -1062,9 +1302,10 @@ int OnInit()
    if(!CreateControlPanel())
       Print("DAX Boot: panel konfiguracyjny nie zostal utworzony w calosci.");
 
-   PrintFormat("DAX Boot: uruchomiony na %s. Limit spreadu: %s.",
+   PrintFormat("DAX Boot: uruchomiony na %s. Limit spreadu: %s. Ustawienia: %s.",
                _Symbol,
-               DoubleToString(GetAllowedSpreadPoints(), 2));
+               DoubleToString(GetAllowedSpreadPoints(), 2),
+               loadedSavedSettings ? "zapisane" : "startowe");
    return INIT_SUCCEEDED;
 }
 
@@ -1077,6 +1318,7 @@ void OnDeinit(const int reason)
 void OnTick()
 {
    InitializeTradingDay();
+   ManageBreakEven();
    if(!g_dayEligible || g_sessionTraded || !IsTradingDay(GetWarsawTime()))
       return;
 
@@ -1126,6 +1368,14 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
       {
          ResetPanelSession();
       }
+      else if(sparam == GetPanelObjectName("BTN_SAVE"))
+      {
+         SaveCurrentSettings();
+      }
+      else if(sparam == GetPanelObjectName("BTN_FACTORY"))
+      {
+         RestoreFactoryPanelSettings();
+      }
       else if(sparam == GetPanelObjectName("BTN_BUY"))
       {
          g_allowBuy = !g_allowBuy;
@@ -1155,6 +1405,24 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam,
       {
          g_checkSpread = !g_checkSpread;
          UpdateControlPanel();
+      }
+      else if(sparam == GetPanelObjectName("BTN_BE"))
+      {
+         if(!g_useBrokerSlTp)
+         {
+            Print("DAX Boot: Break-Even wymaga wlaczonego brokerowego SL i TP.");
+            UpdateControlPanel();
+         }
+         else
+         {
+            if(g_breakEvenMode == BREAK_EVEN_OFF)
+               g_breakEvenMode = BREAK_EVEN_50;
+            else if(g_breakEvenMode == BREAK_EVEN_50)
+               g_breakEvenMode = BREAK_EVEN_75;
+            else
+               g_breakEvenMode = BREAK_EVEN_OFF;
+            UpdateControlPanel();
+         }
       }
       else if(sparam == GetPanelObjectName("BTN_RISK_MODE"))
       {
